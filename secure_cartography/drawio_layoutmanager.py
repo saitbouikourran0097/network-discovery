@@ -13,7 +13,17 @@ import math
 from collections import defaultdict
 
 class DrawioLayoutManager:
+    """Manages the layout of nodes in a Draw.io diagram.
+
+    This class provides methods for calculating node positions using different
+    layout algorithms, such as 'tree' and 'balloon'.
+    """
     def __init__(self, layout_type: str = 'tree'):
+        """Initializes the DrawioLayoutManager.
+
+        Args:
+            layout_type (str): The type of layout to use ('tree' or 'balloon').
+        """
         self.layout_type = layout_type
         self.vertical_spacing = 150  # Vertical space between levels
         self.horizontal_spacing = 200  # Horizontal space between nodes
@@ -23,7 +33,16 @@ class DrawioLayoutManager:
         self.balloon_ring_spacing = 200  # Spacing between concentric rings
 
     def get_node_positions(self, network_data: Dict, edges: List[Tuple[str, str]]) -> Dict[str, Tuple[int, int]]:
-        """Main entry point for calculating node positions based on layout type"""
+        """Calculates the positions of nodes based on the selected layout type.
+
+        Args:
+            network_data (Dict): A dictionary of network data.
+            edges (List[Tuple[str, str]]): A list of edges in the network.
+
+        Returns:
+            Dict[str, Tuple[int, int]]: A dictionary mapping node IDs to their
+                (x, y) coordinates.
+        """
         if not network_data:
             return {}
 
@@ -35,7 +54,16 @@ class DrawioLayoutManager:
             return self.calculate_tree_layout(network_data, edges)  # Default to tree layout
 
     def calculate_tree_layout(self, network_data: Dict, edges: List[Tuple[str, str]]) -> Dict[str, Tuple[int, int]]:
-        """Calculate node positions using a hierarchical tree layout"""
+        """Calculates node positions using a hierarchical tree layout.
+
+        Args:
+            network_data (Dict): A dictionary of network data.
+            edges (List[Tuple[str, str]]): A list of edges in the network.
+
+        Returns:
+            Dict[str, Tuple[int, int]]: A dictionary mapping node IDs to their
+                (x, y) coordinates.
+        """
         positions = {}
 
         # Build adjacency list representation
@@ -56,7 +84,16 @@ class DrawioLayoutManager:
         return positions
 
     def calculate_balloon_layout(self, network_data: Dict, edges: List[Tuple[str, str]]) -> Dict[str, Tuple[int, int]]:
-        """Calculate node positions using a balloon/radial layout"""
+        """Calculates node positions using a balloon (radial) layout.
+
+        Args:
+            network_data (Dict): A dictionary of network data.
+            edges (List[Tuple[str, str]]): A list of edges in the network.
+
+        Returns:
+            Dict[str, Tuple[int, int]]: A dictionary mapping node IDs to their
+                (x, y) coordinates.
+        """
         positions = {}
 
         # Build adjacency list
@@ -183,18 +220,33 @@ class DrawioLayoutManager:
         return max(adjacency.items(), key=lambda x: len(x[1]))[0]
 
     def get_edge_style(self) -> str:
-        """Get edge style string for diagram edges"""
+        """Gets the style string for diagram edges.
+
+        Returns:
+            str: The edge style string.
+        """
         return "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;noEdgeStyle=1"
 
     def get_edge_attributes(self) -> Dict[str, str]:
-        """Get additional edge attributes that need to be set on the cell"""
+        """Gets additional attributes for diagram edges.
+
+        Returns:
+            Dict[str, str]: A dictionary of edge attributes.
+        """
         return {
             "noEdgeStyle": "1",
             "edge": "1"
         }
 
     def get_label_style(self, is_source: bool = False) -> Dict[str, str]:
-        """Get consistent label styling for port labels"""
+        """Gets the style for port labels.
+
+        Args:
+            is_source (bool): Whether the label is for a source port.
+
+        Returns:
+            Dict[str, str]: A dictionary of label style attributes.
+        """
         return {
             "labelBackgroundColor": "none",
             "labelBorderColor": "none",

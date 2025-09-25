@@ -17,9 +17,19 @@ logger = logging.getLogger(__name__)
 
 
 class SecureCredentials:
-    """Secure credential management system for Windows, Linux, and macOS."""
+    """A secure credential management system for Windows, Linux, and macOS.
+
+    This class provides a secure way to store and retrieve sensitive information,
+    using encryption and the system's keyring.
+    """
 
     def __init__(self, app_name: str = "NetworkMapper"):
+        """Initializes the SecureCredentials instance.
+
+        Args:
+            app_name (str): The name of the application, used for creating the
+                configuration directory and keyring service name.
+        """
         self.app_name = app_name
         self._fernet = None
         self.config_dir = self._get_config_dir()
@@ -45,7 +55,11 @@ class SecureCredentials:
         return salt_path.exists()
 
     def is_unlocked(self) -> bool:
-        """Check if the credential manager is unlocked."""
+        """Checks if the credential manager is unlocked.
+
+        Returns:
+            bool: True if the credential manager is unlocked, False otherwise.
+        """
         return self._fernet is not None
 
     def _derive_key(self, password: str, salt: bytes) -> bytes:
@@ -88,7 +102,16 @@ class SecureCredentials:
             return str(hash(str(Path.home())))
 
     def setup_new_credentials(self, master_password: str) -> bool:
-        """Initialize the encryption system with a master password."""
+        """Initializes the encryption system with a master password.
+
+        This method should be called only once to set up the credential store.
+
+        Args:
+            master_password (str): The master password to use for encryption.
+
+        Returns:
+            bool: True if the setup is successful, False otherwise.
+        """
         try:
             # Generate a new salt
             salt = os.urandom(16)
@@ -122,7 +145,17 @@ class SecureCredentials:
             return False
 
     def unlock(self, master_password: str) -> bool:
-        """Unlock the credential manager with the master password."""
+        """Unlocks the credential manager with the master password.
+
+        This method must be called before any encryption or decryption operations.
+
+        Args:
+            master_password (str): The master password to unlock the credential
+                store.
+
+        Returns:
+            bool: True if the unlock is successful, False otherwise.
+        """
         try:
             # Verify the keyring identifier
             stored_id = keyring.get_password(self.app_name, self.key_identifier)
@@ -158,7 +191,14 @@ class SecureCredentials:
             return False
 
     def encrypt_value(self, value: str) -> str:
-        """Encrypt a single value and return as base64 string."""
+        """Encrypts a single string value.
+
+        Args:
+            value (str): The string to encrypt.
+
+        Returns:
+            str: The encrypted value, encoded as a base64 string.
+        """
         if not self._fernet:
             raise RuntimeError("Credential manager not unlocked")
 
@@ -166,7 +206,14 @@ class SecureCredentials:
         return base64.b64encode(encrypted).decode('utf-8')
 
     def decrypt_value(self, encrypted_value: str) -> str:
-        """Decrypt a base64 encoded encrypted value."""
+        """Decrypts a single string value.
+
+        Args:
+            encrypted_value (str): The base64-encoded encrypted value.
+
+        Returns:
+            str: The decrypted string.
+        """
         if not self._fernet:
             raise RuntimeError("Credential manager not unlocked")
 
@@ -177,7 +224,12 @@ class SecureCredentials:
     # helpers/credslib.py
 
     def save_credentials(self, creds_list: list, filepath: Path) -> None:
-        """Save credentials list to YAML file."""
+        """Saves a list of credentials to a YAML file, encrypting passwords.
+
+        Args:
+            creds_list (list): A list of credential dictionaries.
+            filepath (Path): The path to the output YAML file.
+        """
         if not self._fernet:
             raise RuntimeError("Credential manager not unlocked")
 
@@ -197,7 +249,14 @@ class SecureCredentials:
             }, f)
 
     def load_credentials(self, filepath: Path) -> list:
-        """Load and decrypt credentials from YAML file."""
+        """Loads and decrypts credentials from a YAML file.
+
+        Args:
+            filepath (Path): The path to the input YAML file.
+
+        Returns:
+            list: A list of decrypted credential dictionaries.
+        """
         if not self._fernet:
             raise RuntimeError("Credential manager not unlocked")
 

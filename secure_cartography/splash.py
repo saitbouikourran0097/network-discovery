@@ -14,7 +14,17 @@ logger = logging.getLogger(__name__)
 
 
 class WebPasswordDialog(QDialog):
+    """A splash screen and master password entry dialog using a web view.
+
+    This dialog displays a cyberpunk-themed HTML interface for entering the master
+    password, and communicates with the Python backend using a QWebChannel.
+    """
     def __init__(self, creds_manager):
+        """Initializes the WebPasswordDialog.
+
+        Args:
+            creds_manager (SecureCredentials): The credential manager instance.
+        """
         super().__init__()
         self.creds_manager = creds_manager
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
@@ -29,7 +39,13 @@ class WebPasswordDialog(QDialog):
         self.web.page().setWebChannel(self.channel)
 
         class Bridge(QObject):
+            """A bridge object for communication between Python and JavaScript."""
             def __init__(self, dialog):
+                """Initializes the Bridge object.
+
+                Args:
+                    dialog (WebPasswordDialog): The parent dialog.
+                """
                 super().__init__()
                 self.dialog = dialog
                 self.attempts = 0
@@ -37,6 +53,11 @@ class WebPasswordDialog(QDialog):
 
             @pyqtSlot(str)
             def submitPassword(self, password):
+                """Receives the master password from the web view and attempts to unlock.
+
+                Args:
+                    password (str): The master password entered by the user.
+                """
                 if not password:
                     self.dialog.web.page().runJavaScript('alert("Password cannot be empty")')
                     return
@@ -80,6 +101,7 @@ class WebPasswordDialog(QDialog):
 
             @pyqtSlot()
             def resetCredentials(self):
+                """Initiates the credential reset process."""
                 reply = QMessageBox.warning(
                     self.dialog,
                     "Reset Credentials",

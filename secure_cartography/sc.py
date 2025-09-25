@@ -7,7 +7,14 @@ from secure_cartography.network_discovery import NetworkDiscovery, DiscoveryConf
 
 
 def load_yaml_config(config_path: Optional[Path]) -> Dict:
-    """Load configuration from YAML file."""
+    """Loads configuration from a YAML file.
+
+    Args:
+        config_path (Optional[Path]): The path to the YAML configuration file.
+
+    Returns:
+        Dict: A dictionary of the configuration loaded from the file.
+    """
     if not config_path:
         return {}
 
@@ -21,7 +28,18 @@ def load_yaml_config(config_path: Optional[Path]) -> Dict:
 
 
 def process_config(args) -> dict:
-    """Process configuration from all sources and return final config."""
+    """Processes configuration from all sources and returns the final config.
+
+    This function merges configuration from defaults, a YAML file, command-line
+    arguments, and environment variables, with the latter taking the highest
+    precedence.
+
+    Args:
+        args (argparse.Namespace): The command-line arguments.
+
+    Returns:
+        dict: The final, merged configuration.
+    """
     # 1. Start with defaults
     final_config = {
         'seed_ip': '',
@@ -77,6 +95,7 @@ def process_config(args) -> dict:
 
 
 def main():
+    """The main entry point for the network discovery CLI."""
     parser = argparse.ArgumentParser(description='Network Discovery Tool')
     parser.add_argument('--config', help='YAML configuration file path')
     parser.add_argument('--seed-ip', help='Seed IP address to start discovery')

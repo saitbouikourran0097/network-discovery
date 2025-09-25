@@ -12,7 +12,18 @@ from PyQt6.QtCore import Qt, QStringListModel
 
 
 class AddMappingDialog(QDialog):
+    """A dialog for adding a new icon or shape mapping.
+
+    This dialog provides a form for entering a new platform pattern and its
+    corresponding icon file or Draw.io shape.
+    """
     def __init__(self, is_drawio: bool, icons_path: Optional[Path] = None):
+        """Initializes the AddMappingDialog.
+
+        Args:
+            is_drawio (bool): True if the mapping is for Draw.io, False for GraphML.
+            icons_path (Optional[Path]): The path to the icons directory.
+        """
         super().__init__()
         self.is_drawio = is_drawio
         self.icons_path = icons_path
@@ -28,6 +39,7 @@ class AddMappingDialog(QDialog):
         self.setup_ui()
 
     def setup_ui(self) -> None:
+        """Sets up the user interface of the dialog."""
         self.setWindowTitle("Add New Mapping")
         layout = QFormLayout(self)
 
@@ -78,6 +90,7 @@ class AddMappingDialog(QDialog):
         layout.addRow("", button_layout)
 
     def browse_icon(self) -> None:
+        """Opens a file dialog to select an icon file."""
         if not self.icons_path or not self.icons_path.exists():
             return
 
@@ -92,7 +105,13 @@ class AddMappingDialog(QDialog):
 
 
 class IconConfigEditor(QWidget):
+    """A GUI for editing the icon mapping configurations.
+
+    This widget provides a tabbed interface for managing the icon and shape
+    mappings for both Draw.io and GraphML diagrams.
+    """
     def __init__(self):
+        """Initializes the IconConfigEditor."""
         super().__init__()
         self.drawio_data: Optional[Dict] = None
         self.graphml_data: Optional[Dict] = None
@@ -101,6 +120,7 @@ class IconConfigEditor(QWidget):
         self.load_configs()
 
     def setup_ui(self) -> None:
+        """Sets up the user interface of the editor."""
         layout = QVBoxLayout(self)
 
         # Create tabs
@@ -128,6 +148,14 @@ class IconConfigEditor(QWidget):
         layout.addLayout(button_layout)
 
     def create_table(self, headers: list[str]) -> QTableWidget:
+        """Creates a QTableWidget with the specified headers.
+
+        Args:
+            headers (list[str]): A list of strings for the table headers.
+
+        Returns:
+            QTableWidget: The created table widget.
+        """
         table = QTableWidget()
         table.setColumnCount(len(headers))
         table.setHorizontalHeaderLabels(headers)
@@ -137,6 +165,12 @@ class IconConfigEditor(QWidget):
         return table
 
     def get_config_paths(self) -> Tuple[Path, Path]:
+        """Gets the paths to the Draw.io and GraphML configuration files.
+
+        Returns:
+            Tuple[Path, Path]: A tuple containing the paths to the Draw.io and
+                GraphML configuration files.
+        """
         try:
             base_path = Path(pkg_resources.resource_filename('secure_cartography', 'icons_lib'))
         except ModuleNotFoundError:
@@ -149,6 +183,7 @@ class IconConfigEditor(QWidget):
         )
 
     def load_configs(self) -> None:
+        """Loads the icon mapping configurations from their JSON files."""
         drawio_path, graphml_path = self.get_config_paths()
 
         for path, attr_name, table in [
@@ -170,6 +205,12 @@ class IconConfigEditor(QWidget):
                 )
 
     def populate_table(self, table: QTableWidget, data: Dict) -> None:
+        """Populates a table with icon mapping data.
+
+        Args:
+            table (QTableWidget): The table to populate.
+            data (Dict): The data to populate the table with.
+        """
         table.setRowCount(len(data))
         is_graphml = table == self.graphml_table
 
@@ -182,6 +223,7 @@ class IconConfigEditor(QWidget):
                 table.setCellWidget(row, 2, browse_btn)
 
     def add_mapping(self) -> None:
+        """Opens a dialog to add a new icon mapping."""
         is_drawio = self.tabs.currentWidget() == self.drawio_table
         dialog = AddMappingDialog(is_drawio, self.icons_path)
 
@@ -208,6 +250,7 @@ class IconConfigEditor(QWidget):
                 current_table.setCellWidget(row, 2, browse_btn)
 
     def browse_icons(self) -> None:
+        """Opens a file dialog to select an icon for a table row."""
         if not self.icons_path or not self.icons_path.exists():
             return
 
@@ -226,12 +269,14 @@ class IconConfigEditor(QWidget):
             self.graphml_table.setItem(row, 1, QTableWidgetItem(Path(filename).name))
 
     def remove_mapping(self) -> None:
+        """Removes the selected mapping from the current table."""
         current_table = self.tabs.currentWidget()
         selected = current_table.selectedItems()
         if selected:
             current_table.removeRow(selected[0].row())
 
     def save_configs(self) -> None:
+        """Saves the current icon mapping configurations to their JSON files."""
         try:
             drawio_path, graphml_path = self.get_config_paths()
 
@@ -253,6 +298,14 @@ class IconConfigEditor(QWidget):
             )
 
     def get_table_data(self, table: QTableWidget) -> Dict:
+        """Retrieves the data from a table as a dictionary.
+
+        Args:
+            table (QTableWidget): The table to retrieve data from.
+
+        Returns:
+            Dict: A dictionary of the table data.
+        """
         return {
             table.item(row, 0).text(): table.item(row, 1).text()
             for row in range(table.rowCount())
@@ -260,6 +313,7 @@ class IconConfigEditor(QWidget):
 
 
 def main():
+    """The main entry point for the icon configuration editor application."""
     app = QApplication(sys.argv)
     window = QWidget()
     window.setWindowTitle("Icon Configuration Editor")

@@ -37,7 +37,20 @@ def timeout_handler():
     raise TimeoutError("Operation timed out")
 
 def run_with_timeout(func, timeout, *args, **kwargs):
-    """Timeout wrapper using func-timeout"""
+    """Executes a function with a specified timeout.
+
+    Args:
+        func (callable): The function to execute.
+        timeout (int): The timeout in seconds.
+        *args: Positional arguments to pass to the function.
+        **kwargs: Keyword arguments to pass to the function.
+
+    Returns:
+        The return value of the function if it completes within the timeout.
+
+    Raises:
+        TimeoutError: If the function execution exceeds the timeout.
+    """
     try:
         return func_timeout(timeout, func, args=args, kwargs=kwargs)
     except FunctionTimedOut:
@@ -45,6 +58,23 @@ def run_with_timeout(func, timeout, *args, **kwargs):
 
 @dataclass
 class DiscoveryConfig:
+    """Configuration for the network discovery process.
+
+    Attributes:
+        seed_ip (str): The initial IP address to start the discovery from.
+        username (str): The primary username for device authentication.
+        password (str): The primary password for device authentication.
+        alternate_username (str): An alternative username for device authentication.
+        alternate_password (str): An alternative password for device authentication.
+        domain_name (str): The domain name to append to hostnames.
+        exclude_string (str): A comma-separated string of patterns to exclude devices.
+        output_dir (Path): The directory to save output files.
+        timeout (int): The connection timeout in seconds for each device.
+        max_devices (int): The maximum number of devices to discover.
+        save_debug_info (bool): Whether to save debug information to a file.
+        map_name (str): The base name for the output map files.
+        layout_algo (str): The layout algorithm to use for network diagrams.
+    """
     seed_ip: str
     username: str
     password: str
@@ -61,12 +91,26 @@ class DiscoveryConfig:
 
 
     def to_dict(self) -> Dict:
+        """Converts the configuration object to a dictionary.
+
+        Returns:
+            Dict: A dictionary representation of the configuration.
+        """
         data = asdict(self)
         data['output_dir'] = str(data['output_dir'])
         return data
 
 @dataclass
 class DeviceConnection:
+    """Represents a connection between two network devices.
+
+    Attributes:
+        local_port (str): The local port of the connection.
+        remote_port (str): The remote port of the connection.
+        protocol (str): The discovery protocol used (e.g., 'cdp', 'lldp').
+        neighbor_ip (Optional[str]): The IP address of the neighboring device.
+        neighbor_platform (Optional[str]): The platform of the neighboring device.
+    """
     local_port: str
     remote_port: str
     protocol: str
@@ -74,10 +118,25 @@ class DeviceConnection:
     neighbor_platform: Optional[str] = None
 
     def to_dict(self) -> Dict:
+        """Converts the connection object to a dictionary.
+
+        Returns:
+            Dict: A dictionary representation of the connection.
+        """
         return asdict(self)
 
 @dataclass
 class NetworkDevice:
+    """Represents a discovered network device.
+
+    Attributes:
+        hostname (str): The hostname of the device.
+        ip (str): The IP address of the device.
+        platform (str): The platform of the device (e.g., 'ios', 'eos').
+        serial (str): The serial number of the device.
+        connections (Dict[str, List[DeviceConnection]]): A dictionary of connections,
+            keyed by neighbor hostname.
+    """
     hostname: str
     ip: str
     platform: str
@@ -85,6 +144,15 @@ class NetworkDevice:
     connections: Dict[str, List[DeviceConnection]] = field(default_factory=dict)
 
     def get_neighbor_info(self, ip: str) -> Optional[Dict]:
+        """Gets information about a neighbor by its IP address.
+
+        Args:
+            ip (str): The IP address of the neighbor to find.
+
+        Returns:
+            Optional[Dict]: A dictionary containing neighbor information if found,
+                otherwise None.
+        """
         for neighbor_id, connections in self.connections.items():
             for conn in connections:
                 if conn.neighbor_ip == ip:
@@ -96,10 +164,16 @@ class NetworkDevice:
         return None
 
     def __iter__(self):
+        """Allows iterating over the device's attributes."""
         data = self.to_dict()
         for key, value in data.items():
             yield key, value
     def to_dict(self) -> Dict:
+        """Converts the device object to a dictionary.
+
+        Returns:
+            Dict: A dictionary representation of the device and its connections.
+        """
         data = asdict(self)
         if 'connections' not in data:
             data['connections'] ={}
@@ -111,6 +185,14 @@ class NetworkDevice:
         return data
 
 def timeout(seconds=60):
+    """A decorator to enforce a timeout on a function call using signals.
+
+    Args:
+        seconds (int): The timeout duration in seconds.
+
+    Returns:
+        A decorator that wraps the function with a timeout.
+    """
     def decorator(func):
         def _handle_timeout(signum, frame):
             print(f"Global Timeout Hit...")
@@ -131,8 +213,18 @@ def timeout(seconds=60):
     return decorator
 
 class NetworkDiscovery:
+    """Manages the network discovery process.
+
+    This class is responsible for crawling the network, discovering devices,
+    and generating a network map.
+    """
 
     def __init__(self, config: DiscoveryConfig):
+        """Initializes the NetworkDiscovery instance.
+
+        Args:
+            config (DiscoveryConfig): The configuration for the discovery process.
+        """
         self.processed_hostnames = set()
         self.config = config
         self.progress_callback = None
@@ -163,15 +255,28 @@ class NetworkDiscovery:
         self.layout_algo = config.layout_algo
 
     def set_log_callback(self, callback):
-        """Set callback for log messages"""
+        """Set callback for log messages.
+
+        Args:
+            callback (callable): The callback function to handle log messages.
+        """
         self.log_callback = callback
 
     def _handle_log(self, message):
-        """Handle log messages from logger"""
+        """Handles log messages from the logger and passes them to the callback."""
         if self.log_callback:
             self.log_callback(message)
     def _check_port_open(self, host: str, port: int = 22, timeout: int = 5) -> bool:
-        """Quick check if port is open on host."""
+        """Checks if a port is open on a given host.
+
+        Args:
+            host (str): The hostname or IP address of the host.
+            port (int, optional): The port to check. Defaults to 22.
+            timeout (int, optional): The timeout in seconds. Defaults to 5.
+
+        Returns:
+            bool: True if the port is open, False otherwise.
+        """
         if host in self.unreachable_hosts:  # Skip if already known unreachable
             return False
 
@@ -235,12 +340,19 @@ class NetworkDiscovery:
                 f"Device {device.ip} visited: {visited}, queued: {queued}, failed: {failed}, processed: {processed}")
         return visited or queued or failed or processed
     def _mark_visited(self, device: DeviceInfo) -> None:
-        """Mark that we've connected to this device"""
+        """Marks a device as visited to avoid processing it again."""
         self.visited.add(device.ip)
         self.logger.debug(f"Marked {device.ip} as visited. Total visited: {len(self.visited)}")
 
     def crawl(self):
-        """Run network discovery process."""
+        """Run network discovery process.
+
+        This method orchestrates the entire discovery process, from seeding the queue
+        to processing devices and generating the final map.
+
+        Returns:
+            Dict: The final, enriched network map.
+        """
         # Initialize with seed device
         seed_device = DeviceInfo(
             hostname=self.config.seed_ip,
@@ -381,12 +493,17 @@ class NetworkDiscovery:
                 fhe.write(json.dumps(self.network_map, indent=2))
             self.logger.error("Failure generating map")
     def get_ios_cdp(self, device, capabilities):
-        """
-        Get CDP neighbors for IOS devices using TextFSM for accuracy while preserving capabilities schema.
-        This is here because napalm was not parsing correctly and only returned partial neighbor info
+        """Get CDP neighbors for IOS devices using TextFSM for accuracy.
+
+        This method is a workaround for issues in other libraries that may not parse
+        CDP information correctly, ensuring more reliable neighbor discovery.
+
         Args:
-            device: The network device info object
-            capabilities: Device capabilities dictionary containing the driver connection
+            device (DeviceInfo): The network device information object.
+            capabilities (Dict): The device capabilities dictionary containing the driver connection.
+
+        Returns:
+            Dict: The updated capabilities dictionary with CDP neighbor information.
         """
         try:
             from netmiko import ConnectHandler
@@ -707,7 +824,17 @@ class NetworkDiscovery:
         return 'ios'  # Default platform if unable to determine
 
     def create_multipartite_layout(self, G, subset_key='layer', min_layer_dist=1.0, min_node_dist=0.2):
-        """Creates a multipartite layout with customizable spacing."""
+        """Creates a multipartite layout with customizable spacing.
+
+        Args:
+            G (networkx.Graph): The graph to lay out.
+            subset_key (str): The node attribute to use for layering.
+            min_layer_dist (float): The minimum distance between layers.
+            min_node_dist (float): The minimum distance between nodes.
+
+        Returns:
+            Dict: A dictionary of node positions.
+        """
         # Group nodes by layer
         layers = {}
         for node in G.nodes():
@@ -754,8 +881,17 @@ class NetworkDiscovery:
 
     def create_network_svg(self, map_data: dict, output_path: Path, min_layer_dist=1.0, min_node_dist=0.2,
                            dark_mode=True):
-        """
-        Create an SVG visualization of the network map using balloon layout.
+        """Create an SVG visualization of the network map.
+
+        Args:
+            map_data (dict): The network map data.
+            output_path (Path): The path to save the SVG file.
+            min_layer_dist (float): The minimum distance between layers in the layout.
+            min_node_dist (float): The minimum distance between nodes in the layout.
+            dark_mode (bool): Whether to use a dark theme for the SVG.
+
+        Returns:
+            networkx.Graph: The generated NetworkX graph.
         """
         # Create NetworkX graph
         G = nx.Graph()
@@ -933,7 +1069,7 @@ class NetworkDiscovery:
         return pos
 
     def _save_map_files(self, map_data: Dict):
-        """Save network map data to files with hostname normalization."""
+        """Saves the network map data to various file formats."""
         # Normalize and merge hostnames
         normalized_map = self._normalize_hostnames(map_data)
 
@@ -958,10 +1094,7 @@ class NetworkDiscovery:
         self.logger.info(f" - <font color='orange'>{map_name}.drawio</font>")
 
     def _normalize_hostnames(self, map_data: Dict) -> Dict:
-        """
-        This method should now be much simpler since hostnames are already normalized.
-        Just handle any edge cases or additional cleanup.
-        """
+        """Normalizes hostnames in the map data to a consistent format."""
         # Since hostnames should already be normalized, this mainly handles
         # any final cleanup or merging of edge cases
 
@@ -999,7 +1132,14 @@ class NetworkDiscovery:
         return normalized_hosts
 
     def transform_map(self, network_map: Dict[str, NetworkDevice]) -> Dict:
-        """Transform NetworkDevice objects into the format required by the mapping utility."""
+        """Transform NetworkDevice objects into the format required by the mapping utility.
+
+        Args:
+            network_map (Dict[str, NetworkDevice]): The map of discovered network devices.
+
+        Returns:
+            Dict: A transformed map suitable for diagram generation.
+        """
         transformed_map = {}
 
         # Process each device in the network map
@@ -1049,10 +1189,16 @@ class NetworkDiscovery:
 
 
     def enrich_peer_data(self, data):
-        """
-        Enrich peer platform information using the top-level node details.
-        If a peer device matches a top-level node, update its platform from the node_details.
-        If the platform is 'ios' or 'eos', set it to an empty string.
+        """Enrich peer platform information using the top-level node details.
+
+        If a peer device matches a top-level node, its platform information is updated.
+        This helps in creating a more accurate and detailed network map.
+
+        Args:
+            data (Dict): The network map data.
+
+        Returns:
+            Dict: The network map with enriched peer data.
         """
         # Create a lookup for top-level node details
         node_details_lookup = {
@@ -1074,9 +1220,13 @@ class NetworkDiscovery:
         return data
 
     def process_device(self, ip):
-        """
-        Process a single device - connect to it and gather information
-        Returns a dict with device details and peer information
+        """Process a single device to gather its details and peer information.
+
+        Args:
+            ip (str): The IP address of the device to process.
+
+        Returns:
+            Dict: A dictionary containing the device's details and its peers.
         """
         device_info = {
             'node_details': {
@@ -1114,7 +1264,16 @@ class NetworkDiscovery:
         return device_info
 
     def try_connection(self, ip, username, password):
-        """Attempt to connect to a device with given credentials"""
+        """Attempt to connect to a device with given credentials.
+
+        Args:
+            ip (str): The IP address of the device.
+            username (str): The username for authentication.
+            password (str): The password for authentication.
+
+        Returns:
+            bool: True if the connection is successful, False otherwise.
+        """
         try:
             # Implement your connection logic here
             # This could use SSH, Telnet, SNMP, etc. depending on your needs
@@ -1124,7 +1283,14 @@ class NetworkDiscovery:
             return False
 
     def get_device_details(self, ip):
-        """Gather basic information about the device"""
+        """Gather basic information about the device.
+
+        Args:
+            ip (str): The IP address of the device.
+
+        Returns:
+            Dict: A dictionary containing basic device details.
+        """
         # Implement device information gathering
         # This could include hostname, platform, version, etc.
         return {
@@ -1134,13 +1300,25 @@ class NetworkDiscovery:
         }
 
     def get_peer_information(self, ip):
-        """Gather information about device peers/neighbors"""
+        """Gather information about device peers/neighbors.
+
+        Args:
+            ip (str): The IP address of the device.
+
+        Returns:
+            Dict: A dictionary of peer information.
+        """
         # Implement peer discovery logic
         # This could use CDP, LLDP, routing tables, etc.
         return {}
 
     def emit_device_discovered(self, ip, status):
-        """Helper method to emit device discovery status"""
+        """Helper method to emit device discovery status.
+
+        Args:
+            ip (str): The IP address of the device.
+            status (str): The discovery status (e.g., 'processing', 'success', 'failed').
+        """
         if self.progress_callback:
             self.progress_callback({
                 'ip': ip,
@@ -1219,7 +1397,7 @@ class NetworkDiscovery:
         return device
 
     def _add_neighbor(self, device: NetworkDevice, neighbor_id: str, data: Dict, protocol: str) -> None:
-        """Add neighbor to device connections."""
+        """Adds a neighbor to a device's connection list."""
         if not hasattr(device, 'connections'):
             device.connections = {}
 
@@ -1316,11 +1494,13 @@ class NetworkDiscovery:
     #         )
 
     def _is_excluded(self, device_id: str) -> bool:
+        """Checks if a device should be excluded from discovery."""
         if not self.config.exclude_string:
             return False
         return any(exc in device_id for exc in self.config.exclude_string.split(','))
 
     def _save_debug_info(self) -> None:
+        """Saves debug information to a file."""
         debug_info = {
             'visited': list(self.visited),
             'failed': list(self.failed_devices),
@@ -1333,7 +1513,11 @@ class NetworkDiscovery:
         debug_file.write_text(json.dumps(debug_info, indent=2))
 
     def get_discovery_stats(self) -> Dict:
-        """Include unreachable hosts in statistics."""
+        """Get statistics about the discovery process.
+
+        Returns:
+            Dict: A dictionary of discovery statistics.
+        """
         return {
             'devices_discovered': len(self.network_map),
             'devices_visited': len(self.visited),
@@ -1343,11 +1527,15 @@ class NetworkDiscovery:
         }
 
     def set_progress_callback(self, callback):
-        """Set callback for progress updates"""
+        """Set callback for progress updates.
+
+        Args:
+            callback (callable): The callback function to handle progress updates.
+        """
         self.progress_callback = callback
 
     def update_progress(self):
-        """Update progress stats"""
+        """Updates the progress statistics and notifies the callback."""
         if self.progress_callback:
             self.progress_callback(self.stats.copy())  # Send copy to avoid reference issues
 

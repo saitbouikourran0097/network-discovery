@@ -14,7 +14,18 @@ from secure_cartography.map_editor import TopologyWidget as EditorWidget
 from secure_cartography.enh_int_normalizer import InterfaceNormalizer
 
 class TopologyEnhanceWidget(QWidget):
+    """A widget for enhancing and exporting network topology diagrams.
+
+    This widget provides a user interface for selecting a topology file,
+    configuring export options, and generating diagrams in Draw.io and GraphML
+    formats.
+    """
     def __init__(self, parent=None):
+        """Initializes the TopologyEnhanceWidget.
+
+        Args:
+            parent (QWidget, optional): The parent widget. Defaults to None.
+        """
         super().__init__(parent)
         # with resources.path('secure_cartography', 'icons_lib') as icons_path:
         #     self.icons_path = str(icons_path)
@@ -23,6 +34,7 @@ class TopologyEnhanceWidget(QWidget):
         self.setup_ui()
 
     def setup_ui(self):
+        """Sets up the user interface of the widget."""
         layout = QVBoxLayout()
         self.setLayout(layout)
 
@@ -92,9 +104,13 @@ class TopologyEnhanceWidget(QWidget):
         layout.addStretch()
 
     def normalize_topology_interfaces(self, network_data: dict) -> dict:
-        """
-        Normalize all interface names in the topology data before processing.
-        This ensures consistent interface naming and prevents duplicate connections.
+        """Normalizes all interface names in the topology data.
+
+        Args:
+            network_data (dict): The network topology data.
+
+        Returns:
+            dict: The topology data with normalized interface names.
         """
         normalized_data = {}
 
@@ -129,10 +145,12 @@ class TopologyEnhanceWidget(QWidget):
         return normalized_data
 
     def edit_icon_mappings(self):
+        """Opens the icon configuration editor."""
         self.editor = IconConfigEditor()
         self.editor.show()
 
     def edit_nodes(self):
+        """Opens the node editor."""
         if not hasattr(self, 'node_editor') or self.node_editor is None:
             self.node_editor = EditorWidget()  # Create new instance
             self.node_editor.resize(800, 400)
@@ -142,6 +160,7 @@ class TopologyEnhanceWidget(QWidget):
         with resources.path('secure_cartography', 'icons_lib') as icons_path:
             return str(icons_path)
     def browse_input(self):
+        """Opens a file dialog to select the input topology file."""
         filename, _ = QFileDialog.getOpenFileName(
             self,
             "Select Topology JSON File",
@@ -154,6 +173,7 @@ class TopologyEnhanceWidget(QWidget):
                 self.output_path.setText(str(Path(filename).parent))
 
     def browse_output(self):
+        """Opens a directory dialog to select the output directory."""
         directory = QFileDialog.getExistingDirectory(
             self,
             "Select Output Directory",
@@ -165,6 +185,7 @@ class TopologyEnhanceWidget(QWidget):
 
 
     def export_topology(self):
+        """Exports the topology to Draw.io and GraphML formats."""
         input_file = self.input_path.text()
         output_dir = self.output_path.text()
 
@@ -203,6 +224,7 @@ class TopologyEnhanceWidget(QWidget):
 
 
 def main():
+    """The main entry point for the topology enhancement application."""
     app = QApplication(sys.argv)
 
     # Create a window to hold our widget

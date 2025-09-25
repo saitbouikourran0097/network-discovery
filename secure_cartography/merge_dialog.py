@@ -17,12 +17,22 @@ from secure_cartography.map_json_platform import create_network_diagrams
 
 
 class TopologyMergeDialog(QDialog):
-    """Dialog for merging multiple topology map files."""
+    """A dialog for merging multiple network topology map files.
+
+    This dialog provides a user interface for selecting multiple JSON topology
+    files and merging them into a single file. It also provides a preview of the
+    selected and merged topologies.
+    """
 
     # Signal emitted when merge is complete with the path to merged file
     merge_complete = pyqtSignal(str)
 
     def __init__(self, parent=None):
+        """Initializes the TopologyMergeDialog.
+
+        Args:
+            parent (QWidget, optional): The parent widget. Defaults to None.
+        """
         super().__init__(parent)
         self.setWindowTitle("Merge Topology Maps")
         self.resize(1200, 800)  # Larger default size for the dialog
@@ -30,7 +40,7 @@ class TopologyMergeDialog(QDialog):
         self.apply_dark_theme()
 
     def apply_dark_theme(self):
-        """Apply dark theme styling to match the main application."""
+        """Applies a dark theme to the dialog to match the main application."""
         self.setStyleSheet("""
             QDialog {
                 background-color: #2b2b2b;
@@ -72,11 +82,15 @@ class TopologyMergeDialog(QDialog):
         """)
 
     def log_message(self, message: str):
-        """Add message to log output."""
+        """Adds a message to the log output.
+
+        Args:
+            message (str): The message to log.
+        """
         self.log_output.appendPlainText(message)
 
     def update_buttons(self):
-        """Update button states based on selection."""
+        """Updates the state of the buttons based on the current selection and input."""
         file_count = self.file_list.count()
         has_selection = bool(self.file_list.selectedItems())
         has_output = bool(self.output_file.text())
@@ -88,7 +102,7 @@ class TopologyMergeDialog(QDialog):
         self.open_folder_button.setEnabled(has_output and Path(self.output_file.text()).parent.exists())
 
     def preview_selected_file(self):
-        """Preview the selected topology file."""
+        """Generates and displays a preview of the selected topology file."""
         try:
             selected_items = self.file_list.selectedItems()
             if not selected_items:
@@ -122,7 +136,7 @@ class TopologyMergeDialog(QDialog):
             QMessageBox.warning(self, "Preview Error", error_msg)
 
     def open_output_folder(self):
-        """Open the output folder in the system's file explorer."""
+        """Opens the output folder in the system's file explorer."""
         try:
             output_path = Path(self.output_file.text())
             folder_path = output_path.parent.absolute()
@@ -145,7 +159,7 @@ class TopologyMergeDialog(QDialog):
             )
 
     def add_files(self):
-        """Open file dialog to add topology JSON files."""
+        """Opens a file dialog to add topology JSON files to the list."""
         files, _ = QFileDialog.getOpenFileNames(
             self,
             "Select Topology Files",
@@ -166,14 +180,14 @@ class TopologyMergeDialog(QDialog):
             self.suggest_output_name()
 
     def remove_selected(self):
-        """Remove selected files from the list."""
+        """Removes the selected files from the list."""
         for item in self.file_list.selectedItems():
             self.log_message(f"Removed file: {Path(item.text()).name}")
             self.file_list.takeItem(self.file_list.row(item))
         self.update_buttons()
 
     def browse_output(self):
-        """Select output file location."""
+        """Opens a file dialog to select the output file location."""
         filename, _ = QFileDialog.getSaveFileName(
             self,
             "Save Merged Topology",
@@ -186,7 +200,7 @@ class TopologyMergeDialog(QDialog):
             self.update_buttons()
 
     def suggest_output_name(self):
-        """Suggest an output filename based on selected files."""
+        """Suggests an output filename based on the selected input files."""
         if not self.output_file.text() and self.file_list.count() > 0:
             first_file = Path(self.file_list.item(0).text())
             suggested_name = first_file.parent / "merged_topology.json"
@@ -194,6 +208,7 @@ class TopologyMergeDialog(QDialog):
             self.update_buttons()
 
     def setup_ui(self):
+        """Sets up the user interface of the dialog."""
         main_layout = QHBoxLayout(self)
 
         # Left side - File selection and merge controls
@@ -284,7 +299,21 @@ class TopologyMergeDialog(QDialog):
 
     def create_network_svg(self, map_data: dict, output_path: Path, min_layer_dist=1.0, min_node_dist=0.2,
                            dark_mode=True):
-        """Create an SVG visualization of the network map using balloon layout."""
+        """Creates an SVG visualization of the network map.
+
+        Args:
+            map_data (dict): The network map data.
+            output_path (Path): The path to save the SVG file.
+            min_layer_dist (float, optional): The minimum distance between layers.
+                Defaults to 1.0.
+            min_node_dist (float, optional): The minimum distance between nodes.
+                Defaults to 0.2.
+            dark_mode (bool, optional): Whether to use a dark theme.
+                Defaults to True.
+
+        Returns:
+            networkx.Graph: The generated NetworkX graph.
+        """
         # Create NetworkX graph
         G = nx.Graph()
 
@@ -406,7 +435,15 @@ class TopologyMergeDialog(QDialog):
         return G
 
     def merge_maps(self, file1_data, file2_data):
-        """Merge two topology maps while preserving the exact schema."""
+        """Merges two topology maps.
+
+        Args:
+            file1_data (dict): The first topology map.
+            file2_data (dict): The second topology map.
+
+        Returns:
+            dict: The merged topology map.
+        """
         combined_data = copy.deepcopy(file1_data)
 
         for node, details in file2_data.items():
@@ -432,7 +469,7 @@ class TopologyMergeDialog(QDialog):
         return combined_data
 
     def merge_files(self):
-        """Merge selected topology files."""
+        """Merges the selected topology files and saves the result."""
         try:
             self.log_message("Starting merge operation...")
 
@@ -541,7 +578,8 @@ class TopologyMergeDialog(QDialog):
         return pos
 
 
-if __name__ == '__main__':
+def main():
+    """The main entry point for the topology merge dialog application."""
     from PyQt6.QtWidgets import QApplication
     import sys
 
@@ -550,3 +588,6 @@ if __name__ == '__main__':
     if dialog.exec() == QDialog.DialogCode.Accepted:
         print("Merge completed successfully!")
     sys.exit(app.exec())
+
+if __name__ == '__main__':
+    main()

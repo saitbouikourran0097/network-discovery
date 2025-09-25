@@ -12,7 +12,11 @@ from contextlib import contextmanager
 
 
 class ThreadSafeConnection:
-    """Thread-local storage for SQLite connections"""
+    """Manages thread-local SQLite connections.
+
+    This class ensures that each thread gets its own SQLite connection,
+    avoiding issues with sharing connections across threads.
+    """
 
     def __init__(self, db_path: str, verbose: bool = False):
         self.db_path = db_path
@@ -21,7 +25,11 @@ class ThreadSafeConnection:
 
     @contextmanager
     def get_connection(self):
-        """Get a thread-local connection"""
+        """Provides a thread-local SQLite connection as a context manager.
+
+        Yields:
+            sqlite3.Connection: A thread-local SQLite connection.
+        """
         if not hasattr(self._local, 'connection'):
             self._local.connection = sqlite3.connect(self.db_path)
             self._local.connection.row_factory = sqlite3.Row
@@ -37,14 +45,25 @@ class ThreadSafeConnection:
             raise e
 
     def close_all(self):
-        """Close connection if it exists for current thread"""
+        """Closes the connection for the current thread if it exists."""
         if hasattr(self._local, 'connection'):
             self._local.connection.close()
             delattr(self._local, 'connection')
 
 
 class TextFSMAutoEngine:
+    """An intelligent TextFSM engine that automatically finds the best template.
+
+    This engine searches a database of TextFSM templates and uses a scoring
+    algorithm to determine the best match for a given device output.
+    """
     def __init__(self, db_path: str, verbose: bool = False):
+        """Initializes the TextFSMAutoEngine.
+
+        Args:
+            db_path (str): The path to the SQLite database containing the templates.
+            verbose (bool): If True, enables verbose logging.
+        """
         self.db_path = db_path
         self.verbose = verbose
         self.connection_manager = ThreadSafeConnection(db_path, verbose)
@@ -73,7 +92,19 @@ class TextFSMAutoEngine:
 
     def find_best_template(self, device_output: str, filter_string: Optional[str] = None) -> Tuple[
         Optional[str], Optional[List[Dict]], float]:
-        """Try filtered templates against the output and return the best match."""
+        """Finds the best TextFSM template for a given device output.
+
+        It filters templates based on a provided filter string, then tries each
+        template and scores the result to find the best match.
+
+        Args:
+            device_output (str): The device output to parse.
+            filter_string (Optional[str]): A string to filter templates by.
+
+        Returns:
+            Tuple[Optional[str], Optional[List[Dict]], float]: A tuple containing
+                the name of the best template, the parsed data, and the score.
+        """
         best_template = None
         best_parsed_output = None
         best_score = 0
@@ -116,7 +147,15 @@ class TextFSMAutoEngine:
         return best_template, best_parsed_output, best_score
 
     def get_filtered_templates(self, connection: sqlite3.Connection, filter_string: Optional[str] = None):
-        """Get filtered templates from database using provided connection."""
+        """Retrieves filtered templates from the database.
+
+        Args:
+            connection (sqlite3.Connection): The database connection to use.
+            filter_string (Optional[str]): A string to filter templates by.
+
+        Returns:
+            List[sqlite3.Row]: A list of templates that match the filter.
+        """
         cursor = connection.cursor()
         if filter_string:
             filter_terms = filter_string.replace('-', '_').split('_')

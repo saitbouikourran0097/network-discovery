@@ -3,16 +3,24 @@ import json
 from ttp import ttp
 
 class SimplifiedTTPEngine:
+    """A simplified TTP engine for parsing device output.
+
+    This engine loads TTP templates from a specified folder and uses a scoring
+    mechanism to find the best template for a given device output.
+    """
     def __init__(self, folder_path):
-        """
-        Initialize the engine and load all .ttp templates from the folder structure.
-        :param folder_path: Path to the folder containing .ttp template files, organized in subfolders by group.
+        """Initializes the SimplifiedTTPEngine.
+
+        Args:
+            folder_path (str): The path to the folder containing the TTP
+                template files.
         """
         self.templates = {}
         self.folderpath = folder_path
         self.load_templates()
 
     def load_templates(self):
+        """Loads all .ttp templates from the specified folder."""
         folder_path = self.folderpath
         for root, dirs, files in os.walk(folder_path):
             group = os.path.basename(root)
@@ -29,6 +37,17 @@ class SimplifiedTTPEngine:
                     print(f"Loaded template: {group}/{file_name}")  # Debug print
 
     def find_best_template(self, mac_output, vendor=None):
+        """Finds the best TTP template for a given device output.
+
+        Args:
+            mac_output (str): The device output to parse.
+            vendor (str, optional): The vendor of the device, used to influence
+                the template scoring. Defaults to None.
+
+        Returns:
+            Tuple[Optional[str], Optional[List[Dict]], float]: A tuple containing
+                the name of the best template, the parsed data, and the score.
+        """
         best_template = None
         best_parsed_output = None
         best_score = 0
@@ -53,10 +72,13 @@ class SimplifiedTTPEngine:
             print(f"Best Template: {best_template}")
         return best_template, best_parsed_output, best_score
     def flatten_list(self, nested_list):
-        """
-        Recursively flattens a nested list.
-        :param nested_list: A possibly nested list of dictionaries or lists.
-        :return: A flattened list.
+        """Recursively flattens a nested list.
+
+        Args:
+            nested_list (list): A possibly nested list of dictionaries or lists.
+
+        Returns:
+            list: A flattened list.
         """
         if isinstance(nested_list, list):
             flat_list = []
@@ -67,11 +89,16 @@ class SimplifiedTTPEngine:
             return [nested_list]  # Base case: item is not a list
 
     def test_template_against_output(self, template_content, input_text):
-        """
-        Test the input_text against a given template, returning fidelity, number of records, and parsed result.
-        :param template_content: The content of the TTP template.
-        :param input_text: The raw input data (e.g., SSH output) to be parsed.
-        :return: fidelity (key count in the first record), number of records parsed, and the parsed result.
+        """Tests a TTP template against a given device output.
+
+        Args:
+            template_content (str): The content of the TTP template.
+            input_text (str): The device output to parse.
+
+        Returns:
+            Tuple[int, int, list]: A tuple containing the fidelity (number of
+                keys in the first record), the number of records parsed, and the
+                parsed result.
         """
         try:
             parser = ttp(data=input_text, template=template_content)

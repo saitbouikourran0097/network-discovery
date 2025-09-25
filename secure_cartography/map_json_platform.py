@@ -9,12 +9,23 @@ logger = logging.getLogger(__name__)
 
 
 def strip_domain(node_id):
-    """Utility to strip the domain part of the node identifier."""
+    """Strips the domain part of a node identifier."""
     return node_id.split('.')[0]
 
 
 def preprocess_data(data):
-    """Process the network data to enrich node_details using discovered CDP data from peers."""
+    """Enriches node details with information discovered from their peers.
+
+    This function iterates through the network data and uses CDP information
+    from peer devices to fill in missing details for nodes with incomplete
+    information.
+
+    Args:
+        data (dict): The network topology data.
+
+    Returns:
+        dict: The enriched network topology data.
+    """
     node_details_map = {}
 
     # First pass: Collect detailed info from peers
@@ -45,14 +56,18 @@ def preprocess_data(data):
 
 
 def create_network_diagrams(json_file, output_dir, map_name, layout_algo="kk"):
-    """
-    Generate network diagrams from a JSON network map with guaranteed unique edges
-    and complete node details.
+    """Generates network diagrams from a JSON network map.
 
-    :param json_file: Path to the JSON file containing the network data
-    :param output_dir: Directory to save the generated diagrams
-    :param map_name: Name of the output map
-    :param layout_algo: Graph layout algorithm to apply
+    This function loads a JSON file, preprocesses the data, and then uses the
+    N2G library to create and save diagrams in both Draw.io and GraphML
+    formats.
+
+    Args:
+        json_file (str): The path to the input JSON file.
+        output_dir (str): The directory where the diagrams will be saved.
+        map_name (str): The base name for the output diagram files.
+        layout_algo (str, optional): The layout algorithm to use.
+            Defaults to "kk".
     """
     drawio_filename = f"{map_name}.drawio"
     graphml_filename = f"{map_name}.graphml"
@@ -170,6 +185,7 @@ def create_network_diagrams(json_file, output_dir, map_name, layout_algo="kk"):
     logger.info(f"Created network diagrams: {graphml_filename} and {drawio_filename}")
 
 def main():
+    """The main entry point for the diagram generation script."""
     parser = argparse.ArgumentParser(description="Generate network diagrams from a JSON file.")
     parser.add_argument('-json', '--json-file', required=True, help='Path to the input JSON file')
     parser.add_argument('-o', '--output-dir', required=True, help='Directory to write output files')

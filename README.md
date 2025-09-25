@@ -13,10 +13,86 @@ Secure Cartography is a comprehensive network discovery and mapping tool that au
 
 ![Secure_Cartography](https://raw.githubusercontent.com/scottpeterman/secure_cartography/refs/heads/main/screenshots/reboot/slides.gif)
 
-## GUI Application Entry Point (`scart.py`)
-- pip install secure-cartography
-- scart <enter>
-- if from source python -m secure_cartography.scart
+## Getting Started
+
+To get started with Secure Cartography, follow these steps:
+
+1.  **Clone the repository:**
+    ```bash
+    git clone https://github.com/scottpeterman/secure_cartography.git
+    cd secure_cartography
+    ```
+
+2.  **Install dependencies:**
+    It is recommended to use a virtual environment to avoid conflicts with other projects.
+    ```bash
+    python -m venv venv
+    source venv/bin/activate  # On Windows, use `venv\Scripts\activate`
+    pip install -r requirements.txt
+    ```
+
+3.  **Run the application:**
+    You can run the GUI application using the following command:
+    ```bash
+    python -m secure_cartography.scart
+    ```
+    The first time you run the application, you will be prompted to set a master password for the credential store.
+
+## Usage
+
+### GUI Application (`scart.py`)
+
+The main graphical interface for the application can be launched from the root of the repository:
+
+```bash
+python -m secure_cartography.scart
+```
+Alternatively, if installed via pip:
+```bash
+scart
+```
+The GUI provides an intuitive way to configure and run the network discovery, view the results in real-time, and enhance the generated maps.
+
+### Command-Line Interface (`sc.py`)
+
+For automation and scripting, a command-line interface is also available.
+
+#### Example Usage
+
+-   **Using a YAML configuration file:**
+    ```bash
+    sc --config network.yaml --seed-ip 192.168.1.1 --verbose
+    ```
+
+-   **Using environment variables for credentials:**
+    ```bash
+    export SC_USERNAME=admin
+    export SC_PASSWORD=secret
+    sc --config base.yaml
+    ```
+
+-   **Specifying all options on the command line:**
+    ```bash
+    sc --seed-ip 10.1.1.1 --max-devices 100 --exclude-string "sep,phone" --output-dir /tmp/maps
+    ```
+
+## Project Structure
+
+The repository is organized as follows:
+
+-   `secure_cartography/`: The main source code for the application.
+    -   `scart.py`: The main entry point for the GUI application.
+    -   `sc.py`: The main entry point for the CLI application.
+    -   `network_discovery.py`: The core network discovery engine.
+    -   `driver_discovery.py`: Handles platform detection and device capabilities.
+    -   `credslib.py`: Manages secure credential storage.
+    -   `diagrams.py`, `drawio_mapper2.py`, `graphml_mapper4.py`: Modules for generating network diagrams.
+    -   `icons_lib/`: Contains device icons and icon mapping configurations.
+    -   `resources/`: Contains resources for the GUI, such as the help file.
+-   `docs/`: Contains documentation and diagrams related to the project's architecture.
+-   `screenshots/`: Contains screenshots of the application.
+-   `requirements.txt`: A list of the Python dependencies for the project.
+-   `setup.py`: The setup script for packaging the application.
 
 
 ### Credential Management System

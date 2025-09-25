@@ -8,7 +8,22 @@ import json
 
 
 class NodeEditorDialog(QDialog):
+    """A dialog for editing the details of a network node.
+
+    This dialog provides a form for editing the name, IP address, and platform
+    of a node.
+    """
     def __init__(self, node_name="", ip="", platform="", existing_platforms=None, parent=None):
+        """Initializes the NodeEditorDialog.
+
+        Args:
+            node_name (str): The initial name of the node.
+            ip (str): The initial IP address of the node.
+            platform (str): The initial platform of the node.
+            existing_platforms (list, optional): A list of existing platforms to
+                populate the platform combo box. Defaults to None.
+            parent (QWidget, optional): The parent widget. Defaults to None.
+        """
         super().__init__(parent)
         self.setWindowTitle("Edit Node")
         self.existing_platforms = existing_platforms or []
@@ -44,6 +59,11 @@ class NodeEditorDialog(QDialog):
         self.setLayout(layout)
 
     def get_values(self):
+        """Gets the current values from the dialog's input fields.
+
+        Returns:
+            dict: A dictionary of the node's properties.
+        """
         return {
             'node_name': self.node_name.text(),
             'ip': self.ip.text(),
@@ -52,12 +72,19 @@ class NodeEditorDialog(QDialog):
 
 
 class TopologyWidget(QWidget):
+    """A widget for editing network topology data.
+
+    This widget displays nodes and peers from a JSON topology file in two
+    separate tables, and allows the user to edit their properties.
+    """
     def __init__(self):
+        """Initializes the TopologyWidget."""
         super().__init__()
         self.initUI()
         self.topology_data = {}
 
     def initUI(self):
+        """Initializes the user interface of the widget."""
         layout = QVBoxLayout()
 
         # File selection area
@@ -101,6 +128,11 @@ class TopologyWidget(QWidget):
         self.setLayout(layout)
 
     def getExistingPlatforms(self):
+        """Gets a list of all unique platforms currently in the tables.
+
+        Returns:
+            list: A sorted list of unique platform strings.
+        """
         platforms = set()
         for table in [self.nodes_table, self.peers_table]:
             for row in range(table.rowCount()):
@@ -110,6 +142,12 @@ class TopologyWidget(QWidget):
         return sorted(list(platforms))
 
     def editNode(self, table, row):
+        """Opens a dialog to edit the selected node.
+
+        Args:
+            table (QTableWidget): The table from which the node was selected.
+            row (int): The row index of the selected node.
+        """
         node_name = table.item(row, 0).text()
         ip = table.item(row, 1).text()
         platform = table.item(row, 2).text() if table.item(row, 2) else ""
@@ -137,6 +175,12 @@ class TopologyWidget(QWidget):
             table.item(row, 2).setText(values['platform'])
 
     def updateAllPeerInstances(self, old_peer_name, new_values):
+        """Updates all instances of a peer in the topology data.
+
+        Args:
+            old_peer_name (str): The old name of the peer.
+            new_values (dict): A dictionary of the new values for the peer.
+        """
         for row in range(self.nodes_table.rowCount()):
             node_data = self.nodes_table.item(row, 0).data(Qt.ItemDataRole.UserRole)
             if 'peers' in node_data and old_peer_name in node_data['peers']:
@@ -160,6 +204,7 @@ class TopologyWidget(QWidget):
 
 
     def refreshPeersTable(self):
+        """Refreshes the peers table with the current data."""
         self.peers_table.setRowCount(0)
         seen_peers = set(self.topology_data.keys())
 
@@ -171,6 +216,7 @@ class TopologyWidget(QWidget):
                                         peer_data['platform'])
 
     def saveTopology(self):
+        """Saves the current topology data to a JSON file."""
         filename, _ = QFileDialog.getSaveFileName(self, "Save Topology File", "", "JSON Files (*.json)")
         if filename:
             try:
@@ -201,6 +247,13 @@ class TopologyWidget(QWidget):
                 traceback.print_exc()
 
     def updateTopologyData(self, table, row, values):
+        """Updates the topology data with the new values from the editor dialog.
+
+        Args:
+            table (QTableWidget): The table that was edited.
+            row (int): The row that was edited.
+            values (dict): The new values for the node or peer.
+        """
         old_name = table.item(row, 0).text()
         new_name = values['node_name']
 
@@ -232,12 +285,18 @@ class TopologyWidget(QWidget):
                     })
 
     def selectFile(self):
+        """Opens a file dialog to select a topology file."""
         filename, _ = QFileDialog.getOpenFileName(self, "Select Topology File", "", "JSON Files (*.json)")
         if filename:
             self.path_input.setText(filename)
             self.loadTopology(filename)
 
     def loadTopology(self, filename):
+        """Loads a topology from a JSON file and populates the tables.
+
+        Args:
+            filename (str): The path to the JSON file.
+        """
         try:
             with open(filename, 'r') as f:
                 self.topology_data = json.load(f)
@@ -271,6 +330,18 @@ class TopologyWidget(QWidget):
             traceback.print_exc()
 
     def addPeerToTable(self, peer_name, ip, platform, references=None):
+        """Adds a peer to the peers table.
+
+        Args:
+            peer_name (str): The name of the peer.
+            ip (str): The IP address of the peer.
+            platform (str): The platform of the peer.
+            references (list, optional): A list of references to the peer.
+                Defaults to None.
+
+        Returns:
+            int: The row index of the added peer.
+        """
         row = self.peers_table.rowCount()
         self.peers_table.insertRow(row)
 
@@ -285,6 +356,19 @@ class TopologyWidget(QWidget):
         return row
 
     def addNodeToTable(self, table, name, ip, platform, node_data=None):
+        """Adds a node to the specified table.
+
+        Args:
+            table (QTableWidget): The table to add the node to.
+            name (str): The name of the node.
+            ip (str): The IP address of the node.
+            platform (str): The platform of the node.
+            node_data (dict, optional): The data associated with the node.
+                Defaults to None.
+
+        Returns:
+            int: The row index of the added node.
+        """
         row = table.rowCount()
         table.insertRow(row)
 
@@ -299,6 +383,7 @@ class TopologyWidget(QWidget):
         return row
 
 def main():
+    """The main entry point for the map editor application."""
     from PyQt6.QtWidgets import QApplication
     import sys
 

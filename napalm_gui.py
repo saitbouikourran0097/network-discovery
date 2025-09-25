@@ -9,7 +9,14 @@ from typing import Optional, Dict, Any
 
 
 class NapalmTester(QMainWindow):
+    """A PyQt6 GUI application for testing NAPALM drivers.
+
+    This application provides a user-friendly interface for connecting to network
+    devices using NAPALM and executing various getter functions to retrieve
+    information.
+    """
     def __init__(self):
+        """Initializes the NapalmTester main window."""
         super().__init__()
         self.setWindowTitle("NAPALM SSH Tester")
         self.setMinimumSize(800, 600)
@@ -79,7 +86,11 @@ class NapalmTester(QMainWindow):
         layout.addWidget(clear_button)
 
     def create_feature_buttons(self, layout: QGridLayout) -> None:
-        """Create buttons for testing different NAPALM features"""
+        """Creates the grid of buttons for testing NAPALM features.
+
+        Args:
+            layout (QGridLayout): The layout to which the buttons will be added.
+        """
         features = [
             ("Test Connection", self.test_connection),
             ("Get Facts", self.get_facts),
@@ -110,7 +121,12 @@ class NapalmTester(QMainWindow):
                 row += 1
 
     def get_driver(self) -> Optional[Any]:
-        """Initialize NAPALM driver with current settings"""
+        """Initializes and returns a NAPALM driver instance.
+
+        Returns:
+            Optional[Any]: A NAPALM driver instance if initialization is
+                successful, None otherwise.
+        """
         try:
             driver_name = self.driver_combo.currentText()
             driver = napalm.get_network_driver(driver_name)
@@ -134,7 +150,12 @@ class NapalmTester(QMainWindow):
             return None
 
     def execute_napalm_command(self, command_name: str, func_name: str) -> None:
-        """Execute a NAPALM getter function and display results"""
+        """Executes a NAPALM getter function and displays the results.
+
+        Args:
+            command_name (str): The name of the command being executed.
+            func_name (str): The name of the NAPALM getter function to call.
+        """
         device = self.get_driver()
         if not device:
             return
@@ -153,7 +174,7 @@ class NapalmTester(QMainWindow):
                 pass
 
     def test_connection(self) -> None:
-        """Test basic connection to device"""
+        """Tests the basic connection to the device."""
         device = self.get_driver()
         if not device:
             return
@@ -166,40 +187,56 @@ class NapalmTester(QMainWindow):
             self.log_error(f"Connection failed: {str(e)}")
 
     def get_facts(self) -> None:
+        """Wrapper for get_facts NAPALM getter."""
         self.execute_napalm_command("Get Facts", "get_facts")
 
     def get_interfaces(self) -> None:
+        """Wrapper for get_interfaces NAPALM getter."""
         self.execute_napalm_command("Get Interfaces", "get_interfaces")
 
     def get_bgp_neighbors(self) -> None:
+        """Wrapper for get_bgp_neighbors NAPALM getter."""
         self.execute_napalm_command("Get BGP Neighbors", "get_bgp_neighbors")
 
     def get_lldp_neighbors(self) -> None:
+        """Wrapper for get_lldp_neighbors NAPALM getter."""
         self.execute_napalm_command("Get LLDP Neighbors", "get_lldp_neighbors")
 
     def get_config(self) -> None:
+        """Wrapper for get_config NAPALM getter."""
         self.execute_napalm_command("Get Config", "get_config")
 
     def get_arp_table(self) -> None:
+        """Wrapper for get_arp_table NAPALM getter."""
         self.execute_napalm_command("Get ARP Table", "get_arp_table")
 
     def get_mac_table(self) -> None:
+        """Wrapper for get_mac_address_table NAPALM getter."""
         self.execute_napalm_command("Get MAC Table", "get_mac_address_table")
 
     def get_ntp_servers(self) -> None:
+        """Wrapper for get_ntp_servers NAPALM getter."""
         self.execute_napalm_command("Get NTP Servers", "get_ntp_servers")
 
     def get_snmp_information(self) -> None:
+        """Wrapper for get_snmp_information NAPALM getter."""
         self.execute_napalm_command("Get SNMP Information", "get_snmp_information")
 
     def get_users(self) -> None:
+        """Wrapper for get_users NAPALM getter."""
         self.execute_napalm_command("Get Users", "get_users")
 
     def get_vlans(self) -> None:
+        """Wrapper for get_vlans NAPALM getter."""
         self.execute_napalm_command("Get VLANs", "get_vlans")
 
     def log_output(self, title: str, message: str) -> None:
-        """Add formatted output to text area"""
+        """Logs a message to the output text area.
+
+        Args:
+            title (str): The title of the message.
+            message (str): The message to log.
+        """
         self.output_text.append(f"\n{'-' * 50}")
         self.output_text.append(title)
         self.output_text.append(f"{'-' * 50}\n")
@@ -207,16 +244,24 @@ class NapalmTester(QMainWindow):
         self.output_text.append(f"\n{'-' * 50}")
 
     def log_error(self, message: str) -> None:
-        """Log error message to output"""
+        """Logs an error message to the output text area and shows a dialog.
+
+        Args:
+            message (str): The error message to log.
+        """
         self.output_text.append(f"\nERROR: {message}\n")
         QMessageBox.critical(self, "Error", message)
 
     def log_success(self, message: str) -> None:
-        """Log success message to output"""
+        """Logs a success message to the output text area.
+
+        Args:
+            message (str): The success message to log.
+        """
         self.output_text.append(f"\nSUCCESS: {message}\n")
 
     def clear_output(self) -> None:
-        """Clear the output text area"""
+        """Clears the output text area."""
         self.output_text.clear()
 
 

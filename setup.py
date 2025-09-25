@@ -5,7 +5,7 @@ from pathlib import Path
 readme_path = Path("README.md")
 long_description = readme_path.read_text(encoding="utf-8")
 
-# Read requirements file
+# Read requirements from the requirements.txt file
 requirements_path = Path("requirements.txt")
 requirements = [
     line.strip()
@@ -41,7 +41,9 @@ setup(
             "resources/splash.jpeg"
         ],
     },
+    # Include package data files specified in MANIFEST.in
     include_package_data=True,
+    # Define entry points for command-line and GUI scripts
     entry_points={
         'gui_scripts': [
             'scart=secure_cartography.scart:main',

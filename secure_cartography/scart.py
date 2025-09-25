@@ -25,7 +25,14 @@ from secure_cartography.splash import WebPasswordDialog
 
 
 class MasterPasswordDialog(QDialog):
+    """A dialog for entering the master password to unlock the credential store."""
     def __init__(self, creds_manager: SecureCredentials, parent=None):
+        """Initializes the MasterPasswordDialog.
+
+        Args:
+            creds_manager (SecureCredentials): The credential manager instance.
+            parent (QWidget, optional): The parent widget. Defaults to None.
+        """
         super().__init__(parent)
         self.creds_manager = creds_manager
         self.setWindowTitle("Enter Master Password")
@@ -54,6 +61,7 @@ class MasterPasswordDialog(QDialog):
         layout.addLayout(button_box)
 
     def try_unlock(self):
+        """Attempts to unlock the credential manager with the entered password."""
         password = self.password_input.text()
         if not password:
             QMessageBox.warning(self, "Error", "Password cannot be empty")
@@ -65,6 +73,7 @@ class MasterPasswordDialog(QDialog):
             QMessageBox.warning(self, "Error", "Invalid password")
 
     def reset_credentials(self):
+        """Resets the credential store, deleting all stored credentials."""
         reply = QMessageBox.warning(
             self,
             "Reset Credentials",
@@ -120,7 +129,11 @@ class MasterPasswordDialog(QDialog):
 
 
 class NetworkDiscoveryWorker(QThread):
-    """Worker thread to run network discovery without blocking the GUI"""
+    """A worker thread for running network discovery in the background.
+
+    This class runs the network discovery process in a separate thread to avoid
+    blocking the GUI.
+    """
     device_discovered = pyqtSignal(str, str)  # ip, status
     discovery_complete = pyqtSignal(dict)  # stats
     progress_update = pyqtSignal(dict)  # progress updates
@@ -128,10 +141,16 @@ class NetworkDiscoveryWorker(QThread):
     log_message = pyqtSignal(str)
 
     def __init__(self, config):
+        """Initializes the NetworkDiscoveryWorker.
+
+        Args:
+            config (dict): The configuration for the network discovery.
+        """
         super().__init__()
         self.config = config
 
     def run(self):
+        """The main entry point for the worker thread."""
         try:
             # Create discovery config with only the parameters it expects
             discovery_config = {
@@ -171,11 +190,11 @@ class NetworkDiscoveryWorker(QThread):
             self.error_occurred.emit(str(e))
 
     def _handle_log(self, message):
-        """Handle log messages from NetworkDiscovery"""
+        """Handles log messages from the NetworkDiscovery worker."""
         self.log_message.emit(message)
 
     def _handle_progress(self, progress_data):
-        """Handle progress updates from NetworkDiscovery"""
+        """Handles progress updates from the NetworkDiscovery worker."""
         # Extract IP and status
         ip = progress_data.get('ip')
         status = progress_data.get('status')
@@ -194,12 +213,22 @@ class NetworkDiscoveryWorker(QThread):
         })
 
 class NetworkMapperWidget(QWidget):
-    """A reusable widget for network discovery and mapping"""
+    """The main widget for the network discovery and mapping application.
+
+    This widget contains all the UI elements for configuring and running the
+    network discovery, as well as for displaying the results.
+    """
 
     discovery_started = pyqtSignal(dict)  # Emits config when discovery starts
     discovery_completed = pyqtSignal(dict)  # Emits results when discovery completes
 
     def __init__(self, creds_manager: SecureCredentials, parent=None):
+        """Initializes the NetworkMapperWidget.
+
+        Args:
+            creds_manager (SecureCredentials): The credential manager instance.
+            parent (QWidget, optional): The parent widget. Defaults to None.
+        """
         super().__init__(parent)
         self.settings = QSettings('NetworkMapper', 'NetworkMapperWidget')
         self.creds_manager = creds_manager  # Store reference to creds_manager
@@ -211,7 +240,7 @@ class NetworkMapperWidget(QWidget):
         self.set_dark_mode(self.dark_mode)
 
     def setup_ui(self):
-        """Initialize the user interface"""
+        """Initializes the user interface of the widget."""
         main_layout = QHBoxLayout(self)  # Main horizontal layout
 
         # Left side (original controls)
@@ -502,7 +531,7 @@ class NetworkMapperWidget(QWidget):
         # Initialize theme support
         self.setup_theme_support()
     def setup_theme_support(self):
-        """Initialize theme support"""
+        """Initializes the theme support for the application."""
         self.dark_palette = QPalette()
         self.light_palette = QPalette()
 
@@ -539,7 +568,7 @@ class NetworkMapperWidget(QWidget):
         self.theme_toggle.setChecked(self.dark_mode)
 
     def open_enhance_widget(self):
-        """Open the Topology Enhance Widget in a non-modal window"""
+        """Opens the topology enhancement widget."""
         try:
             # Check if the enhance window already exists and is visible
             if hasattr(self, 'enhance_window') and self.enhance_window.isVisible():
@@ -562,7 +591,7 @@ class NetworkMapperWidget(QWidget):
             QMessageBox.critical(self, "Error", f"Failed to open Enhance Widget: {str(e)}")
 
     def browse_output_dir(self):
-        """Open file dialog to browse for output directory"""
+        """Opens a file dialog to select the output directory."""
         directory = QFileDialog.getExistingDirectory(
             self,
             "Select Output Directory",
@@ -573,7 +602,7 @@ class NetworkMapperWidget(QWidget):
             self.output_dir.setText(directory)
 
     def open_topology_viewer(self):
-        """Open the topology viewer window"""
+        """Opens the standalone topology viewer."""
         try:
             # Get the output directory and map name from current config
             config = self.get_config()
@@ -609,7 +638,7 @@ class NetworkMapperWidget(QWidget):
             QMessageBox.critical(self, "Error", f"Failed to open topology viewer: {str(e)}")
 
     def open_output_folder(self):
-        """Open the output folder in the system's file explorer"""
+        """Opens the output folder in the system's file explorer."""
         import os
         import platform
         import subprocess
@@ -631,7 +660,11 @@ class NetworkMapperWidget(QWidget):
             QMessageBox.warning(self, "Error", f"Could not open folder: {str(e)}")
 
     def change_log_level(self, string_level):
-        """Change the logging level"""
+        """Changes the logging level.
+
+        Args:
+            string_level (str): The desired logging level as a string.
+        """
         try:
             # Let logger_manager handle the level validation and setting
             logger_manager.set_level(string_level)
@@ -645,11 +678,12 @@ class NetworkMapperWidget(QWidget):
             traceback.print_exc()
 
     def set_dark_mode(self, is_dark: bool, save_setting: bool = True):
-        """Set the dark mode state programmatically
+        """Sets the dark mode for the application.
 
         Args:
-            is_dark: Whether to enable dark mode
-            save_setting: Whether to save the setting to persistent storage
+            is_dark (bool): True to enable dark mode, False to disable it.
+            save_setting (bool, optional): Whether to save the setting.
+                Defaults to True.
         """
         try:
             app = self.parent.app
@@ -730,7 +764,11 @@ class NetworkMapperWidget(QWidget):
             traceback.print_exc()
 
     def toggle_theme(self, checked: bool):
-        """Handle user toggling the theme via checkbox"""
+        """Toggles the theme between dark and light mode.
+
+        Args:
+            checked (bool): The new state of the theme toggle checkbox.
+        """
         self.set_dark_mode(checked, save_setting=True)
         if self.preview_widget.current_json_path is None:
             self.preview_widget.clear_view()
@@ -738,7 +776,7 @@ class NetworkMapperWidget(QWidget):
             self.preview_widget.load_topology(self.preview_widget.current_json_path)
 
     def save_log(self):
-            """Save log content to file"""
+            """Saves the log output to a text file."""
             file_name, _ = QFileDialog.getSaveFileName(
                 self,
                 "Save Log File",
@@ -750,7 +788,7 @@ class NetworkMapperWidget(QWidget):
                     f.write(self.log_textarea.toPlainText())
 
     def cancel_discovery(self):
-            """Cancel the ongoing discovery process"""
+            """Cancels the ongoing network discovery."""
             if hasattr(self, 'worker') and self.worker.isRunning():
                 self.worker.terminate()
                 self.worker.wait()
@@ -761,34 +799,42 @@ class NetworkMapperWidget(QWidget):
                 QMessageBox.information(self, "Cancelled", "Discovery process has been cancelled.")
 
     def toggle_log(self):
-            """Toggle the visibility of the log group"""
+            """Toggles the visibility of the log output area."""
             if self.log_group.isVisible():
                 self.log_group.hide()
             else:
                 self.log_group.show()
 
     def show_help(self):
-        """Display help information"""
+        """Shows the help dialog."""
         help_dialog = HelpDialog(self)
         help_dialog.exec()
 
     def on_log_message(self, message):
-        """Handle incoming log messages"""
+        """Handles incoming log messages from the logger.
+
+        Args:
+            message (str): The log message.
+        """
         self.log_textarea.append(message)
         # Auto-scroll to bottom
         scrollbar = self.log_textarea.verticalScrollBar()
         scrollbar.setValue(scrollbar.maximum())
 
     def clear_log(self):
-        """Clear the log text area"""
+        """Clears the log output."""
         self.log_textarea.clear()
 
     def close_log(self):
-        """Hide the log group box"""
+        """Hides the log output."""
         self.log_group.hide()
 
     def get_config(self):
-        """Get current configuration as a dictionary"""
+        """Gets the current configuration from the UI.
+
+        Returns:
+            dict: The current configuration.
+        """
         config = {
             'seed_ip': self.seed_ip.text(),
             'username': self.username.text(),
@@ -808,7 +854,7 @@ class NetworkMapperWidget(QWidget):
         return config
 
     def load_settings(self):
-        """Load settings with passwords loaded securely"""
+        """Loads the application settings from persistent storage."""
         # Load non-sensitive settings from QSettings
         self.seed_ip.setText(self.settings.value('seed_ip', ''))
         self.username.setText(self.settings.value('username', ''))
@@ -850,7 +896,7 @@ class NetworkMapperWidget(QWidget):
         # Apply theme after loading all settings
         self.toggle_theme(self.dark_mode)
     def save_settings(self):
-        """Save settings with passwords stored securely"""
+        """Saves the application settings to persistent storage."""
         # Save non-sensitive settings to QSettings
         self.settings.setValue('seed_ip', self.seed_ip.text())
         self.settings.setValue('username', self.username.text())
@@ -912,7 +958,7 @@ class NetworkMapperWidget(QWidget):
                 sys.exit()
 
     def start_discovery(self):
-        """Start the network discovery process"""
+        """Starts the network discovery process."""
         config = self.get_config()
         # self.preview_widget.load("")
         # Save settings before starting discovery
@@ -940,7 +986,12 @@ class NetworkMapperWidget(QWidget):
         self.discovery_started.emit(config)
 
     def on_device_discovered(self, ip, status):
-        """Handle discovery of new device"""
+        """Handles the discovery of a new device.
+
+        Args:
+            ip (str): The IP address of the discovered device.
+            status (str): The discovery status of the device.
+        """
         item = QListWidgetItem(f"{ip} - {status}")
         if status == "success":
             item.setBackground(Qt.GlobalColor.green)
@@ -965,7 +1016,11 @@ class NetworkMapperWidget(QWidget):
         self.total_label.setText(f"Total: {total}")
 
     def on_discovery_complete(self, stats):
-        """Handle completion of discovery process"""
+        """Handles the completion of the network discovery process.
+
+        Args:
+            stats (dict): A dictionary of discovery statistics.
+        """
         try:
             self.start_button.setEnabled(True)
             self.discovery_completed.emit(stats)
@@ -1019,7 +1074,11 @@ class NetworkMapperWidget(QWidget):
     #         traceback.print_exc()
 
     def on_error(self, error_msg):
-        """Handle errors during discovery"""
+        """Handles an error that occurred during network discovery.
+
+        Args:
+            error_msg (str): The error message.
+        """
         self.start_button.setEnabled(True)
         self.progress_bar.setEnabled(False)
 
@@ -1029,6 +1088,7 @@ class NetworkMapperWidget(QWidget):
 
 
     def reset_preview_page(self):
+        """Resets the preview page to a blank state."""
         try:
             # Determine background color based on the theme
             background_color = "#000000" if self.dark_mode else "#FFFFFF"
@@ -1055,7 +1115,11 @@ class NetworkMapperWidget(QWidget):
             print(f"Error while handling discovery error: {e}")
 
     def on_progress_update(self, stats):
-        """Handle progress updates from worker"""
+        """Handles progress updates from the network discovery worker.
+
+        Args:
+            stats (dict): A dictionary of progress statistics.
+        """
         try:
             # Get stats with safe defaults
             discovered = int(stats.get('devices_discovered', 0))
@@ -1081,6 +1145,7 @@ class NetworkMapperWidget(QWidget):
 
 
 def main():
+    """The main entry point for the Secure Cartography GUI application."""
     print(f"Starting Secure Cartograph... wait for master password prompt...")
     global app
     app = QApplication(sys.argv)

@@ -16,6 +16,17 @@ logger = logging.getLogger('netmiko')
 
 @dataclass
 class DeviceInfo:
+    """Represents the information needed to connect to a network device.
+
+    Attributes:
+        hostname (str): The hostname or IP address of the device.
+        ip (str): The IP address of the device.
+        username (str): The username for authentication.
+        password (str): The password for authentication.
+        timeout (int): The connection timeout in seconds.
+        optional_args (Dict): A dictionary of optional arguments for the NAPALM driver.
+        platform (Optional[str]): The NAPALM driver name for the device's platform.
+    """
     hostname: str
     ip: str
     username: str
@@ -25,11 +36,18 @@ class DeviceInfo:
     platform: Optional[str] = None
 
     def to_dict(self) -> Dict:
+        """Converts the DeviceInfo object to a dictionary.
+
+        Returns:
+            Dict: A dictionary representation of the device information.
+        """
         return {k: v for k, v in asdict(self).items() if k != 'platform'}
 
 
 class DriverDiscovery:
+    """Discovers the platform of network devices and retrieves their capabilities."""
     def __init__(self):
+        """Initializes the DriverDiscovery instance."""
         self.logger = logging.getLogger(__name__)
         self.supported_drivers = ['nxos_ssh', 'ios', 'eos', 'procurve']
         self.napalm_neighbor_capable = ['procurve']
@@ -50,7 +68,14 @@ class DriverDiscovery:
             return False
 
     def check_nxos_platform(self, device):
-        """Check if device is running NX-OS using direct SSH."""
+        """Checks if a device is running NX-OS using a direct SSH connection.
+
+        Args:
+            device (DeviceInfo): The device to check.
+
+        Returns:
+            bool: True if the device is running NX-OS, False otherwise.
+        """
         try:
             # Set up commands - we need terminal length and show version
             # commands = "enable,term len 0,show version"
@@ -81,7 +106,19 @@ class DriverDiscovery:
             return False
 
     def detect_platform(self, device: DeviceInfo, retry=False, config=None) -> Optional[str]:
-        """Detect device platform with strict validation of returned facts."""
+        """Detects the platform of a network device.
+
+        It tries different NAPALM drivers to determine the correct platform.
+
+        Args:
+            device (DeviceInfo): The device to detect the platform for.
+            retry (bool): Whether to retry with alternate credentials.
+            config (DiscoveryConfig): The discovery configuration.
+
+        Returns:
+            Optional[str]: The name of the detected NAPALM driver, or None if no
+                supported platform is detected.
+        """
         if device.hostname in self._platform_cache:
             return self._platform_cache[device.hostname]
 
@@ -256,7 +293,15 @@ class DriverDiscovery:
         return False
 
     def get_device_capabilities(self, device: DeviceInfo, config=None) -> Dict:
-        """Get device capabilities with Aruba/Procurve support"""
+        """Gets the capabilities of a device using the appropriate NAPALM driver.
+
+        Args:
+            device (DeviceInfo): The device to get capabilities for.
+            config (DiscoveryConfig): The discovery configuration.
+
+        Returns:
+            Dict: A dictionary of device capabilities.
+        """
         if not device.platform:
             device.platform = self.detect_platform(device, config=config)
             if not device.platform:
@@ -665,6 +710,14 @@ class DriverDiscovery:
         return 'ios'  # default to ios if unknown
 
     def validate_credentials(self, device: DeviceInfo) -> bool:
+        """Validates the credentials for a device.
+
+        Args:
+            device (DeviceInfo): The device to validate credentials for.
+
+        Returns:
+            bool: True if the credentials are valid, False otherwise.
+        """
         try:
             if platform := self.detect_platform(device):
                 device.platform = platform

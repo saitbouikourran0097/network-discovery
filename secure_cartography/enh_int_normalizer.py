@@ -5,7 +5,7 @@ from enum import Enum, auto
 
 
 class Platform(Enum):
-    """Supported network platforms"""
+    """Enumeration for supported network device platforms."""
     CISCO_IOS = auto()
     CISCO_NXOS = auto()
     ARISTA = auto()
@@ -14,7 +14,15 @@ class Platform(Enum):
 
 @dataclass
 class InterfaceSpec:
-    """Specification for interface matching and normalization"""
+    """Defines the specification for matching and normalizing an interface name.
+
+    Attributes:
+        pattern (str): A regex pattern to match the interface name.
+        long_name (str): The long-form normalized name (e.g., 'GigabitEthernet').
+        short_name (str): The short-form normalized name (e.g., 'Gi').
+        platforms (List[Platform]): A list of platforms to which this spec applies.
+            If None, it applies to all platforms.
+    """
     pattern: str
     long_name: str
     short_name: str
@@ -26,9 +34,10 @@ class InterfaceSpec:
 
 
 class InterfaceNormalizer:
-    """
-    A robust interface name normalizer for network devices supporting
-    Cisco IOS, NX-OS, and Arista platforms.
+    """A robust normalizer for network interface names.
+
+    This class provides a method to standardize interface names from various
+    network device platforms like Cisco IOS, NX-OS, and Arista.
     """
 
     # Common synonyms for management interfaces
@@ -98,14 +107,18 @@ class InterfaceNormalizer:
 
     @classmethod
     def normalize(cls, interface: str, platform: Optional[Platform] = None, use_short_name: bool = True) -> str:
-        """
-        Normalize interface names to a consistent format.
+        """Normalizes an interface name to a consistent format.
 
         Args:
-            interface: The interface name to normalize
-            platform: Optional platform type to inform normalization
-            use_short_name: Whether to use short names (e.g., "Gi1/0/1") instead of
-                          long names (e.g., "GigabitEthernet1/0/1")
+            interface (str): The interface name to normalize.
+            platform (Optional[Platform]): The network platform to which the interface
+                belongs. This can help in applying platform-specific normalization rules.
+            use_short_name (bool): If True, returns the short form of the name (e.g.,
+                'Gi1/0/1'). Otherwise, returns the long form (e.g.,
+                'GigabitEthernet1/0/1').
+
+        Returns:
+            str: The normalized interface name.
         """
         if not interface:
             return ""
@@ -144,7 +157,7 @@ class InterfaceNormalizer:
 
 
 def test_interfaces():
-    """Test function for interface normalization"""
+    """A test function to verify the interface normalization logic."""
     normalizer = InterfaceNormalizer()
 
     # Test cases with both long and short names

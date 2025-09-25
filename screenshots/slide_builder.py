@@ -6,7 +6,13 @@ import os
 
 
 class GifMakerApp(tk.Tk):
+    """A simple GUI application for creating animated GIFs from PNG images.
+
+    This application provides a user-friendly interface for selecting, ordering,
+    and converting a series of PNG images into an animated GIF.
+    """
     def __init__(self):
+        """Initializes the GifMakerApp."""
         super().__init__()
         self.title("PNG to Animated GIF Converter")
         self.geometry("600x400")
@@ -59,6 +65,11 @@ class GifMakerApp(tk.Tk):
         self.convert_button.pack(pady=5)
 
     def set_bg_color(self, color):
+        """Sets the background color for the GIF.
+
+        Args:
+            color (str): The name of the color to set.
+        """
         try:
             color_map = {
                 'white': (255, 255, 255),
@@ -76,6 +87,14 @@ class GifMakerApp(tk.Tk):
             messagebox.showerror("Error", f"Failed to set background color: {str(e)}")
 
     def normalize_images(self, images):
+        """Normalizes a list of images to the same dimensions.
+
+        Args:
+            images (list): A list of PIL Image objects.
+
+        Returns:
+            list: A list of normalized PIL Image objects.
+        """
         try:
             # Find maximum dimensions
             max_width = max(img.size[0] for img in images)
@@ -110,6 +129,7 @@ class GifMakerApp(tk.Tk):
             return None
 
     def add_files(self):
+        """Opens a file dialog to add PNG files to the list."""
         try:
             files = filedialog.askopenfilenames(filetypes=[("PNG files", "*.png")])
             for file in files:
@@ -120,6 +140,7 @@ class GifMakerApp(tk.Tk):
             messagebox.showerror("Error", f"Failed to add files: {str(e)}")
 
     def remove_selected(self):
+        """Removes the selected file from the list."""
         try:
             selected = self.listbox.curselection()
             if not selected:
@@ -132,6 +153,7 @@ class GifMakerApp(tk.Tk):
             messagebox.showerror("Error", f"Failed to remove file: {str(e)}")
 
     def move_up(self):
+        """Moves the selected file up in the list."""
         try:
             selected = self.listbox.curselection()
             if not selected or selected[0] == 0:
@@ -144,6 +166,7 @@ class GifMakerApp(tk.Tk):
             messagebox.showerror("Error", f"Failed to move item: {str(e)}")
 
     def move_down(self):
+        """Moves the selected file down in the list."""
         try:
             selected = self.listbox.curselection()
             if not selected or selected[0] == len(self.image_list) - 1:
@@ -156,6 +179,7 @@ class GifMakerApp(tk.Tk):
             messagebox.showerror("Error", f"Failed to move item: {str(e)}")
 
     def set_delay(self):
+        """Opens a dialog to set the delay between frames."""
         try:
             delay = simpledialog.askinteger("Set Delay", "Enter delay between frames (ms):",
                                             minvalue=100, maxvalue=10000)
@@ -165,6 +189,7 @@ class GifMakerApp(tk.Tk):
             messagebox.showerror("Error", f"Failed to set delay: {str(e)}")
 
     def update_listbox(self):
+        """Updates the listbox to reflect the current order of images."""
         try:
             self.listbox.delete(0, tk.END)
             for file in self.image_list:
@@ -173,6 +198,7 @@ class GifMakerApp(tk.Tk):
             messagebox.showerror("Error", f"Failed to update list: {str(e)}")
 
     def convert_to_gif(self):
+        """Converts the selected images into an animated GIF."""
         if not self.image_list:
             messagebox.showwarning("Warning", "No images selected.")
             return
@@ -211,6 +237,11 @@ class GifMakerApp(tk.Tk):
             messagebox.showerror("Error", f"Failed to create GIF: {str(e)}")
 
     def preview_gif(self, gif_file):
+        """Opens a new window to preview the generated GIF.
+
+        Args:
+            gif_file (str): The path to the GIF file to preview.
+        """
         preview = None
         try:
             preview = tk.Toplevel(self)

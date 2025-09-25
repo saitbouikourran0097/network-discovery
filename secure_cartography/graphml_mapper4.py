@@ -16,12 +16,14 @@ from secure_cartography.graphml_layoutmgr import LayoutManager
 
 @dataclass
 class Connection:
+    """Represents a connection between two ports."""
     local_port: str
     remote_port: str
 
 
 @dataclass
 class NodeDetails:
+    """Represents the details of a network node."""
     name: str
     ip: str
     platform: str
@@ -29,6 +31,7 @@ class NodeDetails:
 
 @dataclass
 class Edge:
+    """Represents an edge between two nodes, with a list of connections."""
     source: str
     target: str
     connections: List[Connection]
@@ -36,6 +39,7 @@ class Edge:
 
 @dataclass
 class StyleConfig:
+    """Configuration for node shapes and colors."""
     shape_hints: Dict[str, List[str]]
     color_hints: Dict[str, Tuple[str, Optional[str], bool]]
     default_shape: str = "roundrectangle"
@@ -43,20 +47,38 @@ class StyleConfig:
 
 @dataclass
 class FallbackPattern:
+    """Defines fallback patterns for icon selection."""
     platform_patterns: List[str]
     name_patterns: List[str]
     icon: str
 
 @dataclass
 class IconConfig:
+    """Configuration for icons used in the diagram."""
     platform_patterns: Dict[str, str]  # Maps platform patterns to icon files
     defaults: Dict[str, str]  # Default icons for device types
     base_path: str  # Base path for icon files
     fallback_patterns: Dict[str, FallbackPattern]  # Fallback pattern matching rules
 
 class NetworkGraphMLExporter:
+    """Exports a network topology to a GraphML file for visualization in yEd.
+
+    This class handles the entire process of converting a JSON network map into
+    a GraphML file, including node and edge creation, styling, layout, and
+    icon support.
+    """
 
     def __init__(self, include_endpoints: bool = True, use_icons: bool = False, icons_dir: str = './icons_lib', layout_type: str = 'grid'):
+        """Initializes the NetworkGraphMLExporter.
+
+        Args:
+            include_endpoints (bool): Whether to include endpoint devices in the
+                diagram.
+            use_icons (bool): Whether to use icons for nodes instead of shapes.
+            icons_dir (str): The directory where icon files are located.
+            layout_type (str): The layout algorithm to use ('grid',
+                'directed_tree', or 'balloon').
+        """
         self.font_size = 12
         self.font_family = "Dialog"
         self.processed_edges: Set[tuple] = set()
@@ -110,7 +132,7 @@ class NetworkGraphMLExporter:
 
 
     def load_icons(self) -> None:
-        """Load and configure icons from JSON configuration"""
+        """Loads and configures icons from a JSON configuration file."""
         try:
             config_path = self.icons_dir / 'platform_icon_map.json'
             with open(config_path, 'r') as f:
@@ -225,7 +247,15 @@ class NetworkGraphMLExporter:
             resource.text = '\n'.join(chunks)
 
     def is_endpoint(self, node_id: str, node_data: dict) -> bool:
-        """Determine if a node is an endpoint device"""
+        """Determines if a node is an endpoint device.
+
+        Args:
+            node_id (str): The ID of the node.
+            node_data (dict): The data associated with the node.
+
+        Returns:
+            bool: True if the node is an endpoint, False otherwise.
+        """
         # Check if it's a MAC address endpoint
         if self.mac_pattern.match(node_id):
             return True
@@ -264,7 +294,17 @@ class NetworkGraphMLExporter:
         return shape, style
 
     def preprocess_topology(self, network_data: dict) -> dict:
-        """Add missing node definitions and handle endpoint filtering"""
+        """Preprocesses the network topology data.
+
+        This method adds missing node definitions and filters out endpoints if
+        the `include_endpoints` option is disabled.
+
+        Args:
+            network_data (dict): The raw network topology data.
+
+        Returns:
+            dict: The preprocessed network topology.
+        """
         # Create sets of defined and referenced nodes
         defined_nodes = set(network_data.keys())
         referenced_nodes = set()
@@ -420,7 +460,12 @@ class NetworkGraphMLExporter:
             return None
 
     def export_to_graphml(self, network_data: dict, output_path: Path) -> None:
-        """Export network topology to GraphML format"""
+        """Exports the network topology to a GraphML file.
+
+        Args:
+            network_data (dict): The network topology data.
+            output_path (Path): The path to the output GraphML file.
+        """
         # Preprocess the topology
         self._reset_icon_state()
         if self.use_icons:

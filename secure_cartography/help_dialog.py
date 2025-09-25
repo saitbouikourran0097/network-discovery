@@ -8,7 +8,17 @@ from PyQt6.QtWidgets import QDialogButtonBox, QVBoxLayout, QDialog
 
 
 class HelpDialog(QDialog):
+    """A dialog that displays help content in a web view.
+
+    This dialog is used to show the application's help documentation, which is
+    loaded from an HTML file.
+    """
     def __init__(self, parent=None):
+        """Initializes the HelpDialog.
+
+        Args:
+            parent (QWidget, optional): The parent widget. Defaults to None.
+        """
         super().__init__(parent)
         self.setWindowTitle("Network Mapper Help")
         self.setMinimumSize(800, 600)  # Larger size for better readability
@@ -30,7 +40,7 @@ class HelpDialog(QDialog):
         self.load_help_content()
 
     def enable_external_content(self):
-        """Configure WebEngineView to load external content."""
+        """Configures the QWebEngineView to load external content and enable JavaScript."""
         settings = self.web_view.settings()
 
         # Enable loading external resources
@@ -41,7 +51,7 @@ class HelpDialog(QDialog):
 
         print("External content and JavaScript enabled.")
     def load_help_content(self):
-        """Load the help HTML file."""
+        """Loads the help content from an HTML file into the web view."""
         # Define potential file locations
         primary_path = Path(__file__).parent / "resources" / "index.html"
         fallback_path = Path(__file__).parent / "index.html"
@@ -69,12 +79,20 @@ class HelpDialog(QDialog):
             self.load_fallback_content("Help file not found.")
 
     def load_fallback_content(self, error_message):
-        """Load fallback HTML content."""
+        """Loads a fallback HTML content if the primary help file cannot be found.
+
+        Args:
+            error_message (str): The error message to display in the console.
+        """
         self.web_view.setHtml(self.get_fallback_content())
         print(f"Error encountered: {error_message}")
 
     def get_fallback_content(self):
-        """Return basic HTML content as a fallback."""
+        """Returns a basic HTML string to be used as fallback help content.
+
+        Returns:
+            str: The fallback HTML content.
+        """
         html_text ='''<!DOCTYPE html>
 <html>
 <head>

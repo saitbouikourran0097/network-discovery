@@ -7,7 +7,19 @@ from secure_cartography.mviewer import TopologyViewer
 
 
 class TopologyPreviewWidget(QWidget):
+    """A widget for displaying a preview of a network topology.
+
+    This widget uses a QWebEngineView to render a Mermaid.js diagram of the
+    network topology.
+    """
     def __init__(self, parent=None, dark_mode=True):
+        """Initializes the TopologyPreviewWidget.
+
+        Args:
+            parent (QWidget, optional): The parent widget. Defaults to None.
+            dark_mode (bool, optional): Whether to use a dark theme.
+                Defaults to True.
+        """
         super().__init__(parent)
         self.dark_mode = dark_mode
         self.current_json_path = None
@@ -15,12 +27,13 @@ class TopologyPreviewWidget(QWidget):
         self.clear_view()  # Initialize with empty view
 
     def setup_ui(self):
+        """Sets up the user interface of the widget."""
         layout = QVBoxLayout(self)
         self.web_view = QWebEngineView()
         layout.addWidget(self.web_view)
 
     def clear_view(self):
-        """Load an empty view with appropriate theme background"""
+        """Clears the view and displays a themed background."""
         background_color = "#000000" if self.dark_mode else "#FFFFFF"
         text_color = "#FFFFFF" if self.dark_mode else "#000000"
 
@@ -50,7 +63,11 @@ class TopologyPreviewWidget(QWidget):
         self.inject_scrollbar_style()
 
     def set_dark_mode(self, is_dark: bool):
-        """Update the dark mode state and refresh the view"""
+        """Sets the dark mode for the widget and refreshes the view.
+
+        Args:
+            is_dark (bool): True to enable dark mode, False to disable it.
+        """
         if self.dark_mode != is_dark:
             self.dark_mode = is_dark
             if self.current_json_path:
@@ -59,7 +76,7 @@ class TopologyPreviewWidget(QWidget):
                 self.clear_view()
 
     def inject_scrollbar_style(self):
-        """Inject scrollbar styling based on current theme"""
+        """Injects custom scrollbar styling to match the current theme."""
         scrollbar_script = """
             (function() {
                 const darkMode = %s;
@@ -105,7 +122,12 @@ class TopologyPreviewWidget(QWidget):
         self.web_view.page().runJavaScript(scrollbar_script)
 
     def load_topology(self, json_path):
-        """Load and display a topology from a JSON file"""
+        """Loads and displays a network topology from a JSON file.
+
+        Args:
+            json_path (str): The path to the JSON file containing the topology
+                data.
+        """
         try:
             self.current_json_path = json_path
             with open(json_path) as f:

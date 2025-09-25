@@ -8,11 +8,41 @@ import os
 
 
 def ssh_client(host, user, password, cmds, invoke_shell, prompt, prompt_count, timeout, disable_auto_add_policy, look_for_keys, inter_command_time, connect_only=False):
-    """
-    SSH Client for running remote commands.
+    """Establishes an SSH connection to a remote host and executes commands.
 
-    Sample Usage:
-    pysshpass -h "172.16.1.101" -u "cisco" -p "cisco" -c "term len 0,show users,show run,show cdp neigh,show int desc" --invoke-shell --prompt "#" --prompt-count 4 -t 360
+    This function provides a flexible SSH client that can be used to run commands
+    on remote devices in either direct execution or interactive shell mode. It
+    is highly configurable and includes support for logging and error handling.
+
+    Args:
+        host (str): The hostname or IP address of the remote host.
+        user (str): The username for authentication.
+        password (str): The password for authentication.
+        cmds (str): A comma-separated string of commands to execute.
+        invoke_shell (bool): If True, an interactive shell is invoked to execute
+            the commands.
+        prompt (str): The expected prompt in the shell, used to detect when a
+            command has finished.
+        prompt_count (int): The number of times the prompt must be detected
+            before the session is considered complete.
+        timeout (int): The timeout in seconds for the connection and command
+            execution.
+        disable_auto_add_policy (bool): If True, the client will reject hosts
+            that are not in the system's host keys file.
+        look_for_keys (bool): Whether to look for private key files in `~/.ssh/`.
+        inter_command_time (float): The time to wait between commands when using
+            an interactive shell.
+        connect_only (bool): If True, the function will only establish the
+            connection and return the client object without executing any commands.
+
+    Returns:
+        Union[paramiko.SSHClient, str, None]: If `connect_only` is True, returns
+            the `paramiko.SSHClient` object. Otherwise, returns the output of the
+            executed commands as a string, or None if an error occurs.
+
+    Raises:
+        ValueError: If authentication fails or an SSH connection cannot be
+            established.
     """
     # Set log file path
     # log_file = os.path.join('../log', f'{host}.log')

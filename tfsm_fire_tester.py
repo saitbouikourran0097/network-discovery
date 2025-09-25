@@ -23,7 +23,11 @@ except ImportError:
 
 
 class TemplateTestWorker(QThread):
-    """Worker thread for template testing to avoid blocking UI"""
+    """A QThread worker for running TextFSM template tests in the background.
+
+    This class prevents the UI from freezing during template testing by running
+    the tests in a separate thread.
+    """
     results_ready = pyqtSignal(str, list, float, list)
 
     def __init__(self, db_path, device_output, filter_string, verbose=True):
@@ -34,6 +38,11 @@ class TemplateTestWorker(QThread):
         self.verbose = verbose
 
     def run(self):
+        """The main entry point for the worker thread.
+
+        This method executes the template testing and emits the results when
+        complete.
+        """
         try:
             engine = TextFSMAutoEngine(self.db_path, verbose=self.verbose)
 
@@ -53,7 +62,13 @@ class TemplateTestWorker(QThread):
 
 
 class TextFSMTester(QMainWindow):
+    """A PyQt6 GUI application for testing TextFSM templates.
+
+    This application provides a user-friendly interface for testing TextFSM
+    templates against device output to aid in template development and debugging.
+    """
     def __init__(self):
+        """Initializes the TextFSMTester main window."""
         super().__init__()
         self.setWindowTitle("TextFSM Template Tester")
         self.setGeometry(100, 100, 1400, 800)
@@ -64,6 +79,7 @@ class TextFSMTester(QMainWindow):
         self.init_ui()
 
     def init_ui(self):
+        """Initializes the user interface of the application."""
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
         layout = QVBoxLayout(central_widget)
@@ -194,6 +210,7 @@ usa-leaf-1          Eth5           120        R               GigabitEthernet0/0
         self.statusBar().showMessage("Ready - Load device output and test templates")
 
     def browse_database(self):
+        """Opens a file dialog to select the TextFSM template database."""
         file_path, _ = QFileDialog.getOpenFileName(
             self, "Select TextFSM Database", "", "Database Files (*.db);;All Files (*)")
         if file_path:
@@ -201,6 +218,7 @@ usa-leaf-1          Eth5           120        R               GigabitEthernet0/0
             self.db_path = file_path
 
     def load_sample_output(self):
+        """Loads a sample LLDP output into the input text area."""
         sample_lldp = """usa-spine-2#show lldp neighbors detail
 Capability codes:
     (R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device
@@ -217,6 +235,7 @@ usa-leaf-1          Eth5           120        R               GigabitEthernet0/0
         self.filter_input.setText("show_lldp_neighbor")
 
     def test_templates(self):
+        """Starts the template testing process."""
         device_output = self.input_text.toPlainText().strip()
         filter_string = self.filter_input.text().strip()
 
@@ -240,6 +259,14 @@ usa-leaf-1          Eth5           120        R               GigabitEthernet0/0
         self.worker.start()
 
     def handle_results(self, best_template, best_parsed, best_score, all_templates):
+        """Handles the results from the template testing worker thread.
+
+        Args:
+            best_template (str): The name of the best matching template.
+            best_parsed (list): The data parsed by the best template.
+            best_score (float): The score of the best template.
+            all_templates (list): A list of all templates that were tested.
+        """
         self.test_btn.setEnabled(True)
         self.statusBar().showMessage("Testing complete")
 
@@ -276,6 +303,14 @@ usa-leaf-1          Eth5           120        R               GigabitEthernet0/0
         self.results_tabs.setCurrentIndex(0)
 
     def log_results(self, best_template, best_parsed, best_score, all_templates):
+        """Logs the results of the template testing to the debug log.
+
+        Args:
+            best_template (str): The name of the best matching template.
+            best_parsed (list): The data parsed by the best template.
+            best_score (float): The score of the best template.
+            all_templates (list): A list of all templates that were tested.
+        """
         log_content = []
         log_content.append("=" * 60)
         log_content.append("TEXTFSM TEMPLATE TEST RESULTS")
@@ -308,6 +343,7 @@ usa-leaf-1          Eth5           120        R               GigabitEthernet0/0
 
 
 def main():
+    """The main entry point for the TextFSM tester application."""
     app = QApplication(sys.argv)
 
     # Set application style

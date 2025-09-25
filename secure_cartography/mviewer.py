@@ -11,9 +11,22 @@ from PyQt6.QtGui import QAction
 
 
 class TopologyViewer(QMainWindow):
-    """Standalone/integrated network topology viewer"""
+    """A standalone/integrated GUI for viewing network topology diagrams.
+
+    This viewer uses Mermaid.js to render network diagrams from topology data,
+    and provides various controls for interacting with the diagram.
+    """
 
     def __init__(self, topology_data=None, dark_mode=True, parent=None):
+        """Initializes the TopologyViewer.
+
+        Args:
+            topology_data (dict, optional): The network topology data to display.
+                Defaults to None.
+            dark_mode (bool, optional): Whether to use a dark theme.
+                Defaults to True.
+            parent (QWidget, optional): The parent widget. Defaults to None.
+        """
         super().__init__(parent)
         self.topology_data = topology_data
         self.dark_mode = dark_mode
@@ -25,7 +38,7 @@ class TopologyViewer(QMainWindow):
             self.render_diagram()
 
     def initUI(self):
-        """Initialize the user interface"""
+        """Initializes the user interface of the viewer."""
         self.setWindowTitle('Network Topology Viewer')
         self.setGeometry(100, 100, 1200, 800)
 
@@ -89,7 +102,7 @@ class TopologyViewer(QMainWindow):
         self.apply_theme()
 
     def apply_theme(self):
-        """Apply dark/light mode styling"""
+        """Applies a dark or light theme to the viewer."""
         if self.dark_mode:
             self.setStyleSheet("""
                 QMainWindow {
@@ -167,22 +180,25 @@ class TopologyViewer(QMainWindow):
             """)
 
     def zoom_in(self):
+        """Zooms in on the diagram."""
         self.web_view.page().runJavaScript("window.zoom(1.2);")
 
     def zoom_out(self):
+        """Zooms out of the diagram."""
         self.web_view.page().runJavaScript("window.zoom(0.8);")
 
     def zoom_reset(self):
+        """Resets the zoom level of the diagram."""
         self.web_view.page().runJavaScript("document.getElementById('mermaidDiagram').style.transform = 'scale(1)';")
 
     def fit_to_view(self):
-        """Fit the diagram to the viewable area."""
+        """Fits the diagram to the viewable area."""
         # self.web_view.page().runJavaScript("fitToView();")
         self.web_view.page().runJavaScript("window.zoom(4);")
 
 
     def open_file(self):
-        """Open and load a topology JSON file"""
+        """Opens a JSON file containing network topology data."""
         file_name, _ = QFileDialog.getOpenFileName(
             self,
             "Open Topology File",
@@ -200,7 +216,7 @@ class TopologyViewer(QMainWindow):
                 QMessageBox.critical(self, "Error", f"Failed to load file: {str(e)}")
 
     def save_file(self):
-        """Save the current diagram as HTML"""
+        """Saves the current diagram as an HTML file."""
         if not self.topology_data:
             QMessageBox.warning(self, "Warning", "No diagram to save!")
             return
@@ -222,7 +238,7 @@ class TopologyViewer(QMainWindow):
 
 
     def analyze_topology(self):
-        """Analyze network topology using NetworkX"""
+        """Analyzes the network topology using NetworkX to classify nodes."""
         G = nx.Graph()
 
         # Add nodes and edges
@@ -266,7 +282,11 @@ class TopologyViewer(QMainWindow):
         self.network_graph = G
 
     def generate_mermaid(self):
-        """Generate Mermaid diagram code using topology analysis"""
+        """Generates Mermaid.js code for the network diagram.
+
+        Returns:
+            str: The Mermaid.js code for the diagram.
+        """
         if not self.network_graph:
             return "graph TD\nA[No data loaded]"
 
@@ -327,6 +347,16 @@ class TopologyViewer(QMainWindow):
         return "\n".join(lines)
 
     def generate_html(self, mermaid_code, show_device_list=True):
+        """Generates the HTML content for the web view.
+
+        Args:
+            mermaid_code (str): The Mermaid.js code for the diagram.
+            show_device_list (bool, optional): Whether to show the device list.
+                Defaults to True.
+
+        Returns:
+            str: The full HTML content for the web view.
+        """
         theme = "dark" if self.dark_mode else "default"
 
         # Generate node list from network_graph
@@ -477,7 +507,7 @@ class TopologyViewer(QMainWindow):
         </html>'''
 
     def render_diagram(self):
-        """Render the current diagram in the web view"""
+        """Renders the current network diagram in the web view."""
         if self.topology_data:
             html_content = self.generate_html(self.generate_mermaid())
             self.web_view.setHtml(html_content)
@@ -486,7 +516,7 @@ class TopologyViewer(QMainWindow):
             self.web_view.setHtml(self.generate_html("graph TD\nA[No data loaded]"))
 
 def main():
-    """Standalone entry point"""
+    """The main entry point for the standalone topology viewer application."""
     app = QApplication(sys.argv)
 
     # Set up dark/light mode detection

@@ -4,9 +4,20 @@ import xml.sax.saxutils as saxutils
 from N2G import drawio_diagram, yed_diagram
 
 def create_network_diagrams(json_data, output_dir, map_name, layout_algo="kk"):
-    """
-    Generate network diagrams from a JSON network map with guaranteed unique edges
-    and complete node details.
+    """Generates network diagrams in Draw.io and yEd formats.
+
+    This function takes a JSON network map, processes the nodes and edges,
+    and uses the N2G library to create and save the diagrams. It ensures that
+    all nodes are added with their details and that edges are unique.
+
+    Args:
+        json_data (dict): A dictionary representing the network map, where keys
+            are node hostnames and values are dictionaries of node details
+            and peer information.
+        output_dir (str): The directory where the diagram files will be saved.
+        map_name (str): The base name for the output diagram files.
+        layout_algo (str): The layout algorithm to use for arranging the
+            diagrams (e.g., 'kk', 'fr').
     """
     drawio_filename = f"{map_name}.drawio"
     graphml_filename = f"{map_name}.graphml"

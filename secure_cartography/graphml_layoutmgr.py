@@ -3,12 +3,34 @@ import math
 
 
 class LayoutManager:
+    """Manages the layout of nodes in a GraphML diagram.
+
+    This class provides methods for calculating node positions using different
+    layout algorithms, such as 'grid', 'directed_tree', and 'balloon'.
+    """
     def __init__(self, layout_type: str = "grid"):
+        """Initializes the LayoutManager.
+
+        Args:
+            layout_type (str): The type of layout to use ('grid', 'directed_tree',
+                or 'balloon').
+        """
         self.layout_type = layout_type
         self.node_positions: Dict[str, Tuple[float, float]] = {}
         self.processed_nodes: List[str] = []
 
     def calculate_position(self, node_id: str, node_data: dict, topology: dict, idx: int) -> Tuple[float, float]:
+        """Calculates the position of a node based on the selected layout type.
+
+        Args:
+            node_id (str): The ID of the node to position.
+            node_data (dict): A dictionary of data for the node.
+            topology (dict): The entire network topology.
+            idx (int): The index of the node in the processing order.
+
+        Returns:
+            Tuple[float, float]: A tuple containing the (x, y) coordinates for the node.
+        """
         if self.layout_type == "grid":
             return self._grid_layout(idx)
         elif self.layout_type == "directed_tree":

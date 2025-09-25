@@ -17,13 +17,13 @@ from secure_cartography.drawio_layoutmanager import DrawioLayoutManager
 
 @dataclass
 class Connection:
-    """Represents a connection between two network devices"""
+    """Represents a connection between two network devices."""
     local_port: str
     remote_port: str
 
 @dataclass
 class Node:
-    """Represents a network device node"""
+    """Represents a network device node in the diagram."""
     id: str
     name: str
     ip: str
@@ -33,21 +33,21 @@ class Node:
 
 @dataclass
 class FallbackPattern:
-    """Define pattern matching rules for device types"""
+    """Defines pattern matching rules for device types."""
     platform_patterns: List[str]
     name_patterns: List[str]
     icon: str
 
 @dataclass
 class IconConfig:
-    """Configuration for icon mapping and fallback rules"""
+    """Configuration for icon mapping and fallback rules."""
     platform_patterns: Dict[str, str]
     defaults: Dict[str, str]
     base_path: str
     fallback_patterns: Dict[str, FallbackPattern]
 
 class NetworkTopologyFilter:
-    """Handles filtering of network topology, especially for endpoints"""
+    """Handles filtering of network topology, especially for endpoints."""
     def __init__(self):
         self.mac_pattern = re.compile(r'[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}')
         self.endpoint_keywords = {
@@ -96,6 +96,7 @@ class NetworkTopologyFilter:
 
 
 class IconManager:
+    """Manages the loading and mapping of icons for network devices."""
     def __init__(self, icons_dir: str = './icons_lib'):
         self.icons_dir = Path(icons_dir)
         self.platform_patterns = {}
@@ -167,10 +168,20 @@ class IconManager:
         pass
 
 class NetworkDrawioExporter:
-    """Main class for exporting network topology to Draw.io format"""
+    """Main class for exporting network topology to Draw.io format."""
 
     def __init__(self, include_endpoints: bool = True, use_icons: bool = True,
                  layout_type: str = 'grid', icons_dir: str = './icons_lib'):
+        """Initializes the NetworkDrawioExporter.
+
+        Args:
+            include_endpoints (bool): Whether to include endpoint devices in the
+                diagram.
+            use_icons (bool): Whether to use icons for nodes instead of shapes.
+            layout_type (str): The layout algorithm to use ('grid', 'tree', or
+                'balloon').
+            icons_dir (str): The directory where icon files are located.
+        """
         self._reset_state()
 
         self.include_endpoints = include_endpoints
@@ -190,7 +201,12 @@ class NetworkDrawioExporter:
             self.icon_manager.cleanup()
 
     def create_mxfile(self) -> Tuple[ET.Element, ET.Element]:
-        """Create the base mxfile structure with proper hierarchy"""
+        """Creates the basic mxfile structure for a Draw.io diagram.
+
+        Returns:
+            Tuple[ET.Element, ET.Element]: A tuple containing the root mxfile
+                element and the root cell element.
+        """
         # Create mxfile root with required attributes
         mxfile = ET.Element("mxfile")
         mxfile.set("host", "app.diagrams.net")
@@ -240,7 +256,18 @@ class NetworkDrawioExporter:
         return mxfile, root_element
 
     def add_node(self, root: ET.Element, node_id: str, node_data: dict, x: int, y: int) -> str:
-        """Add a node to the diagram"""
+        """Adds a node to the Draw.io diagram.
+
+        Args:
+            root (ET.Element): The root element of the diagram's cell structure.
+            node_id (str): The unique identifier for the node.
+            node_data (dict): A dictionary of data for the node.
+            x (int): The x-coordinate of the node.
+            y (int): The y-coordinate of the node.
+
+        Returns:
+            str: The ID of the created cell.
+        """
         try:
             cell = ET.SubElement(root, "mxCell")
             cell_id = f"node_{self.next_id}"
@@ -302,7 +329,14 @@ class NetworkDrawioExporter:
             raise
 
     def add_edge(self, root: ET.Element, source_id: str, target_id: str, connection: Connection) -> None:
-        """Add an edge between nodes"""
+        """Adds an edge between two nodes in the diagram.
+
+        Args:
+            root (ET.Element): The root element of the diagram's cell structure.
+            source_id (str): The ID of the source node's cell.
+            target_id (str): The ID of the target node's cell.
+            connection (Connection): The connection details for the edge.
+        """
         cell = ET.SubElement(root, "mxCell")
         cell_id = f"edge_{self.next_id}"
         self.next_id += 1
@@ -331,7 +365,12 @@ class NetworkDrawioExporter:
 
 
     def export_to_drawio(self, network_data: Dict, output_path: Path) -> None:
-        """Export network topology to Draw.io format"""
+        """Exports the network topology to a Draw.io file.
+
+        Args:
+            network_data (Dict): The network topology data.
+            output_path (Path): The path to the output Draw.io file.
+        """
         try:
             # Get filtered topology if needed
             if not self.include_endpoints:
@@ -402,7 +441,7 @@ class NetworkDrawioExporter:
             raise
 
     def cleanup(self):
-        """Clean up resources"""
+        """Cleans up any resources used by the exporter."""
         self.icon_manager.cleanup()
 
 def main():
